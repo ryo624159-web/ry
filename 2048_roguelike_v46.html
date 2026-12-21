@@ -1,0 +1,2486 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="description" content="2048 ROGUELIKE - Skills">
+<style>body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}
+/* ===== 敵撃破スペシャル演出 ===== */
+.boardShell.enemyDefeatBoardFlash::before{
+  content:"";position:absolute;inset:-8px;border-radius:20px;pointer-events:none;z-index:20;
+  background:rgba(255,211,61,.0);
+  box-shadow:0 0 0 0 rgba(255,210,61,0);
+  animation:boardVictoryFlash .72s ease-out forwards;
+}
+.boardShell.enemyDefeatBoardFlash::after{
+  content:"";position:absolute;left:50%;top:50%;width:24px;height:24px;border-radius:50%;
+  pointer-events:none;z-index:21;border:4px solid rgba(255,235,120,.95);
+  box-shadow:0 0 12px 4px rgba(255,210,61,.9),0 0 34px 12px rgba(255,150,30,.55);
+  transform:translate(-50%,-50%) scale(.2);
+  animation:defeatShockwave .72s cubic-bezier(.12,.7,.2,1) forwards;
+}
+.enemyDefeatFlash{
+  position:relative;
+  animation:enemyDefeatFlashStrong .62s cubic-bezier(.15,.8,.2,1),enemyDefeatPulse .62s ease-out;
+}
+.enemyDefeatFlash .hp{animation:hpExplodeStrong .62s cubic-bezier(.1,.7,.2,1)}
+.enemyDefeatFlash::after{
+  content:"";position:absolute;left:50%;top:58%;width:18px;height:18px;border-radius:50%;
+  pointer-events:none;background:rgba(255,221,100,.95);
+  box-shadow:0 0 12px 5px rgba(255,183,0,.9),0 0 30px 12px rgba(255,90,0,.5);
+  transform:translate(-50%,-50%) scale(.2);
+  animation:defeatBurst .62s ease-out forwards;
+}
+@keyframes boardVictoryFlash{
+  0%{opacity:0;background:rgba(255,255,255,0);box-shadow:0 0 0 0 rgba(255,210,61,0)}
+  12%{opacity:1;background:rgba(255,245,190,.55);box-shadow:0 0 28px 8px rgba(255,210,61,.9),inset 0 0 25px 8px rgba(255,255,255,.55)}
+  28%{opacity:1;background:rgba(255,255,255,.18);box-shadow:0 0 55px 16px rgba(255,185,40,.65),inset 0 0 45px 12px rgba(255,255,255,.3)}
+  100%{opacity:0;background:rgba(255,255,255,0);box-shadow:0 0 0 0 rgba(255,210,61,0)}
+}
+@keyframes defeatShockwave{
+  0%{opacity:1;transform:translate(-50%,-50%) scale(.2)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(15);border-width:1px}
+}
+@keyframes enemyDefeatFlashStrong{
+  0%{filter:brightness(1) saturate(1)}
+  18%{filter:brightness(2.8) saturate(1.5)}
+  32%{filter:brightness(1.25) saturate(1)}
+  48%{filter:brightness(2.1) saturate(1.3)}
+  100%{filter:brightness(1) saturate(1)}
+}
+@keyframes enemyDefeatPulse{
+  0%{transform:scale(1)}18%{transform:scale(1.035)}34%{transform:scale(.985)}52%{transform:scale(1.018)}100%{transform:scale(1)}
+}
+@keyframes hpExplodeStrong{
+  0%{filter:brightness(1);box-shadow:0 0 0 0 transparent}
+  20%{filter:brightness(3);box-shadow:0 0 22px 8px #ffd23f,0 0 50px 18px rgba(255,90,0,.6)}
+  42%{filter:brightness(1.8);box-shadow:0 0 35px 12px #ff9f1c,0 0 70px 25px rgba(255,50,0,.35)}
+  100%{filter:brightness(1);box-shadow:0 0 0 0 transparent}
+}
+@keyframes defeatBurst{
+  0%{opacity:1;transform:translate(-50%,-50%) scale(.2)}
+  35%{opacity:1;transform:translate(-50%,-50%) scale(2.8)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(7)}
+}
+.defeatParticle{
+  position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;
+  pointer-events:none;z-index:30;background:#ffd23f;box-shadow:0 0 8px 2px #ffd23f;
+  animation:defeatParticleFly .7s cubic-bezier(.1,.7,.2,1) forwards;
+}
+@keyframes defeatParticleFly{
+  0%{opacity:1;transform:translate(-50%,-50%) rotate(var(--angle)) translateX(8px) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--angle)) translateX(var(--distance)) scale(.2)}
+}
+
+
+.gamblerFlash{position:fixed;inset:0;z-index:9999;pointer-events:none;opacity:0;transition:opacity .08s ease-out}.gamblerFlash.show{opacity:1}.gamblerFlashWhite{background:rgba(255,255,255,.60)}.gamblerFlashDark{background:rgba(0,0,0,.60)}.gamblerFlashGold{background:radial-gradient(circle at 50% 50%,rgba(255,255,220,.60) 0%,rgba(255,245,150,.54) 18%,rgba(255,215,50,.40) 42%,rgba(255,180,0,.22) 70%,rgba(255,170,0,0) 100%)}
+.gamblerJackpotFX{position:fixed;inset:0;z-index:10000;pointer-events:none;overflow:hidden;animation:gamblerJackpotScreen .8s ease-out forwards}.gamblerJackpotFX:before{content:'×3 JACKPOT!';position:absolute;left:50%;top:43%;transform:translate(-50%,-50%) scale(.45);font-size:clamp(34px,11vw,66px);font-weight:1000;letter-spacing:.04em;color:#fff7b0;text-shadow:0 0 8px #fff,0 0 20px #ffd23f,0 0 42px #ff8a00,4px 4px 0 #8b4a00;white-space:nowrap;opacity:0;animation:gamblerJackpotText .8s cubic-bezier(.15,.9,.2,1) forwards}.gamblerJackpotFX:after{content:'';position:absolute;left:50%;top:50%;width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,244,150,.95);box-shadow:0 0 18px 5px rgba(255,210,50,.85);transform:translate(-50%,-50%) scale(.2);animation:gamblerJackpotBurst .75s ease-out forwards}.gamblerParticle{position:absolute;left:50%;top:50%;width:7px;height:18px;border-radius:3px;background:#fff4a0;box-shadow:0 0 10px 2px #ffd23f;transform-origin:50% 50%;animation:gamblerParticleFly .7s cubic-bezier(.1,.75,.2,1) forwards}@keyframes gamblerJackpotScreen{0%{background:rgba(255,215,50,.55)}12%{background:rgba(255,255,255,.42)}28%{background:rgba(255,185,20,.22)}100%{background:rgba(255,170,0,0)}}@keyframes gamblerJackpotText{0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(-8deg)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.18) rotate(2deg)}32%{transform:translate(-50%,-50%) scale(.96)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.08)}}@keyframes gamblerJackpotBurst{0%{opacity:1;transform:translate(-50%,-50%) scale(.2)}100%{opacity:0;transform:translate(-50%,-50%) scale(18)}}@keyframes gamblerParticleFly{0%{opacity:1;transform:translate(-50%,-50%) rotate(var(--angle)) translateY(-10px)}100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--angle)) translateY(var(--distance)) scale(.2)}}
+16%{opacity:1;transform:translate(-50%,-50%) scale(1.16)}30%{transform:translate(-50%,-50%) scale(.96)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.04) translateY(-18px)}}
+</style>
+<title>2048 ROGUELIKE - Skills</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d1117;color:#fff;font-family:system-ui,-apple-system,sans-serif;display:flex;justify-content:center;overflow-x:hidden}
+button{font:inherit}
+.wrap{width:min(96vw,520px);padding:16px 12px 30px;position:relative}
+h1{text-align:center;margin:0 0 10px;font-size:30px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:8px}
+.card,.panel{background:#20252c;border:1px solid #303640;border-radius:14px;padding:9px;text-align:center}
+.label{font-size:10px;color:#9ba3ad}
+.value{font-size:20px;font-weight:900}
+.enemy{text-align:left;margin-bottom:8px}
+.enemyTop{display:flex;justify-content:space-between;font-weight:900}
+.hpbar,.playerHpBar,.comboBar{height:13px;background:#45484c;border-radius:99px;overflow:hidden;margin-top:7px}
+.hp{height:100%;background:#e64b4b;width:100%}
+.playerPanel{margin:8px 0}
+.playerTop{display:flex;justify-content:space-between;font-weight:900}
+.playerHpFill{height:100%;background:#35c96a;width:100%}
+.comboPanel{text-align:left;margin-bottom:8px;position:relative}
+.comboHeader{display:flex;justify-content:space-between;align-items:center;font-weight:900}
+.comboNum{font-size:25px}
+.mult{color:#ffbf3f}
+.comboFill{height:100%;width:0;background:#ff8a2d;transition:width .05s}
+.boardShell{position:relative}
+.damageStage{position:absolute;inset:0;width:100%;display:flex;justify-content:center;align-items:center;pointer-events:none;z-index:5;overflow:hidden}
+.playerDamageStage{height:58px;width:100%;position:relative;display:flex;justify-content:center;align-items:center;pointer-events:none;overflow:hidden}
+.board{background:#8d8174;padding:8px;border-radius:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;touch-action:none;user-select:none}
+.tile{aspect-ratio:1;border-radius:10px;background:#b8aea2;display:flex;align-items:center;justify-content:center;font-size:clamp(25px,8vw,42px);font-weight:950;color:#333}
+.t2{background:#eee4da}.t4{background:#ede0c8}.t8{background:#f2b179;color:white}.t16{background:#f59563;color:white}.t32{background:#f67c5f;color:white}.t64{background:#f65e3b;color:white}.t128{background:#f0a202;color:#fff;font-size:clamp(19px,6vw,32px)}.t256{background:#e76f51;color:#fff;font-size:clamp(17px,5.5vw,29px)}.t512{background:#2a9d8f;color:#fff;font-size:clamp(16px,5vw,27px)}.t1024{background:#457b9d;color:#fff;font-size:clamp(15px,4.7vw,25px)}.t2048{background:#7b2cbf;color:#fff;font-size:clamp(14px,4.4vw,24px)}.t4096{background:#4361ee;color:#fff;font-size:clamp(14px,4.4vw,24px)}
+.t8192{background:#c1126b;color:#fff;font-size:clamp(14px,4.4vw,29px)}
+.t16384{background:#34495e;color:#fff;font-size:clamp(13px,4.1vw,29px)}
+.t32768{background:#386641;color:#fff;font-size:clamp(13px,4.1vw,27px)}
+.t65536{background:#bc4749;color:#fff;font-size:clamp(13px,4.1vw,27px)}
+.t131072{background:#ff6f00;color:#fff;font-size:clamp(13px,4.1vw,25px)}
+.t262144{background:#8338ec;color:#fff;font-size:clamp(13px,4.1vw,25px)}
+.t524288{background:#3a86ff;color:#fff;font-size:clamp(13px,4.1vw,25px)}
+.t1048576{background:#06d6a0;color:#fff;font-size:clamp(13px,4.1vw,24px)}
+.t2097152{background:#ffd166;color:#222;font-size:clamp(13px,4.1vw,24px)}
+.t4194304{background:#ef476f;color:#fff;font-size:clamp(13px,4.1vw,24px)}
+.t8388608{background:#073b4c;color:#fff;font-size:clamp(13px,4.1vw,22px)}
+.t16777216{background:#7209b7;color:#fff;font-size:clamp(13px,4.1vw,22px)}
+
+.tile.tileFxUp{animation:tileFxUp .44s ease-out;}
+.tile.tileFxDown{animation:tileFxDown .44s ease-out;}
+.tile.tileFxRemove{animation:tileFxRemove .22s ease-out;}
+.tileFxHunter::after,.tileFxMage::after,.tileFxLust::after,.tileFxDevil::after{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;font-weight:950;font-size:clamp(18px,5vw,30px);opacity:0;animation:tileFxMark .76s ease-out forwards;}
+.tileFxHunter::after{content:'⌁';color:#ffb84d;text-shadow:0 0 10px #ffb84d;}
+.tileFxMage::after{content:'✦';color:#72b7ff;text-shadow:0 0 10px #72b7ff;}
+.tileFxLust::after{content:'♥';color:#ff6fae;text-shadow:0 0 10px #ff6fae;}
+.tileFxDevil::after{content:'◆';color:#9b59ff;text-shadow:0 0 10px #9b59ff;}
+@keyframes tileFxUp{0%{transform:scale(.88);filter:brightness(1);}55%{transform:scale(1.08);filter:brightness(1.3);}100%{transform:scale(1);filter:brightness(1);}}
+@keyframes tileFxDown{0%{transform:scale(1.06);filter:brightness(1.15);}100%{transform:scale(1);filter:brightness(1);}}
+@keyframes tileFxRemove{0%{transform:scale(1);opacity:1;}100%{transform:scale(.55);opacity:.15;filter:brightness(.7);}}
+@keyframes tileFxMark{0%{transform:scale(.55);opacity:0;}30%{transform:scale(1.15);opacity:.95;}100%{transform:scale(1.35);opacity:0;}}
+
+.mageTarget{box-shadow:inset 0 0 0 4px #72b7ff,0 0 12px #72b7ff;animation:mageGlow .8s ease-in-out infinite alternate}
+.hunterTarget{box-shadow:inset 0 0 0 4px #ffb84d,0 0 12px #ffb84d;animation:hunterGlow .8s ease-in-out infinite alternate}.hunterTarget{position:relative}.hunterTimer{position:absolute;top:5px;left:50%;transform:translateX(-50%);z-index:3;font-size:20px;line-height:1;padding:2px 6px;border-radius:8px;background:#111d;color:#fff;font-weight:900;letter-spacing:.2px;text-shadow:0 1px 2px #000;pointer-events:none;white-space:nowrap}
+@keyframes mageGlow{from{filter:brightness(1)}to{filter:brightness(1.45)}}
+@keyframes hunterGlow{from{filter:brightness(1)}to{filter:brightness(1.5)}}
+.pauseBtn{position:absolute;top:8px;right:12px;z-index:3;width:auto;padding:7px 11px;border:1px solid #4d8cff;border-radius:10px;background:#243b5c;color:#fff;font-weight:900;font-size:13px}
+.restart{display:block;margin:10px auto 8px;background:#242a31;color:#ddd;border:1px solid #3a414b;border-radius:10px;padding:8px 14px}
+.help,.log{font-size:12px;color:#9ba3ad;text-align:center;margin:7px 0}
+.log{background:#171b20;border-radius:10px;padding:9px;color:#ddd;text-align:left;min-height:40px}
+.skills{text-align:left}
+.skillTitle{font-size:11px;color:#9ba3ad;margin-bottom:6px}
+.skillList{display:flex;flex-wrap:wrap;gap:5px}
+.badge{padding:4px 7px;border-radius:7px;font-size:10px;font-weight:800}
+.blue{background:#27477d}.green{background:#285b3b}.gold{background:#66501f}
+.overlay{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;padding:18px;z-index:10}
+.modal{width:min(94vw,490px);background:#252b32;border:1px solid #414954;border-radius:18px;padding:18px}
+.modal h2{text-align:center;margin:0 0 7px}
+.choices{display:grid;gap:8px;margin-top:12px}
+.choice{background:#30363e;color:#fff;border:1px solid #48515c;border-radius:11px;padding:12px;text-align:left}
+.choice b{display:block;font-size:16px}
+.choice small{display:block;color:#c2c7ce;margin-top:3px;line-height:1.35}
+.choice.blueChoice{border-left:5px solid #4d8cff}.choice.greenChoice{border-left:5px solid #43c96b}.choice.goldChoice{border-left:5px solid #e2b63d}
+.primary{width:100%;padding:12px;border:0;border-radius:11px;background:#e7a735;color:#15191e;font-weight:900;margin-top:10px}
+.comboBar.comboBarShake{animation:comboBarShake .22s ease-out}
+.dmg{position:absolute;left:50%;top:50%;z-index:2;font-size:38px;font-weight:1000;background:#1b263b;color:#fff;padding:4px 14px;border-radius:18px;border:3px solid #ffd23f;animation:pop .55s ease-out forwards;box-shadow:0 4px 18px #000b,0 0 10px #ffd23f88;white-space:nowrap;width:max-content;max-width:calc(100% - 12px);contain:layout paint}
+.pdmg{background:#e84545;border-color:#ff9a9a}
+@keyframes comboBarShake{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5) translateY(12px)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.95) translateY(-20px)}}
+.wrap.shake{animation:shake .22s ease-out}
+@keyframes shake{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.dmg{font-size:48px;min-width:110px;text-align:center;padding:7px 18px;text-shadow:0 2px 4px #000;box-shadow:0 4px 18px #0008;transform:translate(-50%,-50%)}
+.enemyDefeatFlash{animation:enemyDefeatFlash .34s ease-out}.enemyDefeatFlash .hp{animation:hpExplode .34s ease-out}
+@keyframes enemyDefeatFlash{0%{filter:brightness(1)}35%{filter:brightness(1.8)}70%{filter:brightness(1.25)}100%{filter:brightness(1)}}
+@keyframes hpExplode{0%{filter:brightness(1);box-shadow:none}35%{filter:brightness(2.5);box-shadow:0 0 18px 7px #ffb000}100%{filter:brightness(1);box-shadow:0 0 0 0 transparent}}
+</style>
+<style id="language-switcher-style">
+#langBtn{
+position:fixed;top:12px;left:12px;z-index:99999;
+padding:7px 12px;border:1px solid #888;border-radius:8px;
+background:#fff;color:#222;font-size:13px;font-weight:700;cursor:pointer;
+box-shadow:0 2px 6px rgba(0,0,0,.12)
+}
+</style><style>#side{display:none}
+@media(min-width:820px){
+.wrap{--size:clamp(330px,calc(100dvh - 280px),492px);width:calc(var(--size) + 400px);position:relative;padding:12px 388px 12px 12px}
+.wrap h1{font-size:23px;letter-spacing:2px;margin-bottom:7px}
+.board{grid-template-columns:repeat(4,minmax(0,1fr));container-type:inline-size}
+.tile{min-width:0;font-size:min(8cqw,38px)}
+#side{position:absolute;right:12px;top:12px;width:352px;height:clamp(550px,calc(100dvh - 24px),760px);display:grid;grid-template-rows:auto auto minmax(0,1fr) minmax(0,1fr) auto auto;gap:10px}
+#side>*{margin:0}
+#side .skills,#side .history{overflow:auto;padding:14px;scrollbar-width:thin}
+#side .badge{font-size:13px;padding:6px 8px}
+#side .skillTitle,.history strong{font-size:12px;color:#b9c7da;letter-spacing:1px;display:block;margin-bottom:10px}
+.history{text-align:left;background:#161c24}
+.history div{font-size:13px;color:#abb7c7;line-height:1.55;padding:7px 0;border-top:1px solid #303640;overflow-wrap:anywhere}
+.history div:first-of-type{color:#ffcf77;border:0;padding-top:0}
+#side .playerPanel{position:relative;padding:14px}
+.playerDamageStage{position:absolute;top:0;left:0;width:100%;z-index:2}
+.controls{display:flex;gap:6px;justify-content:center;margin:8px auto 0}
+.controls div{display:none}
+.dir{width:54px;height:35px;font-size:16px}
+#log{display:none}
+#side .restart{width:100%}
+}
+
+#side .pauseBtn{position:static;width:100%}
+@media(min-width:820px){
+.wrap{width:min(100vw,calc(var(--size) + 400px));min-height:580px}
+.wrap h1{padding:0 0 0 48px;font-size:21px}
+#side{grid-template-columns:minmax(0,1fr)}
+#side .badge{overflow-wrap:anywhere}
+}
+</style><style>#board,#practice{position:relative;isolation:isolate}</style><style>
+#debut{padding:56px 12px 12px;z-index:26000}
+#debut .modal{max-height:calc(100dvh - 72px);overflow:auto;text-align:center}
+#debut h2{font-size:26px;margin:6px 0}
+#debut p{font-size:15px;line-height:1.6;text-align:left;margin:10px 0}
+#debut small{font-weight:800;letter-spacing:1px;color:var(--ink)}
+#debut #foeDemo{padding:0;overflow:hidden;background:radial-gradient(ellipse at center,#253744,#101720)}
+:is(#foeDemo,.foeArt) svg{width:100%;display:block}
+:is(#foeDemo,.foeArt) .sprout{animation:sprout 1.7s infinite}
+:is(#foeDemo,.foeArt) .healBar{animation:recover 1.7s infinite}
+@keyframes hpSweep{0%,29%{transform:scaleX(0);opacity:0}31%{opacity:1}57%{transform:scaleX(1);opacity:1}72%,100%{transform:scaleX(1);opacity:0}}
+:is(#foeDemo,.foeArt) .hpSweep{transform-origin:84px 141px;animation:hpSweep 1.7s infinite}
+:is(#foeDemo,.foeArt) .healPlus{animation:healRise 1.7s infinite}
+@keyframes sprout{0%,25%,100%{transform:scale(0);opacity:0}37%{transform:scale(1.12);opacity:1}44%,90%{transform:scale(1);opacity:1}}
+@keyframes recover{0%,29%,100%{width:157px;opacity:0}40%{opacity:1}57%,90%{width:160px;opacity:1;filter:drop-shadow(0 0 5px #77ffac)}}
+@keyframes healRise{0%,30%{opacity:0;transform:translateY(8px)}45%,68%{opacity:1;transform:translateY(-2px)}88%,100%{opacity:0;transform:translateY(-12px)}}
+#debut .hint{border-left:3px solid var(--ink);padding:8px 12px;background:#ffffff09;font-size:14px}
+#board .hunterZero{position:relative}
+.hunterZero .hunterTimer{animation:zeroFade .38s forwards;color:#ffbb61}
+@keyframes zeroFade{65%{opacity:1}to{opacity:0;visibility:hidden}}
+</style><style>#upgrade .modal,#discard .modal{max-height:calc(100dvh - 80px);overflow:auto;overscroll-behavior:contain}
+#upgrade,#discard{padding-top:52px}
+.choice.enhanced,.badge.enhanced{border:2px solid #ff5365;box-shadow:inset 0 0 15px #e7314425,0 0 6px #ff344227;background:linear-gradient(120deg,#46212c,#272632);color:#fff}
+.choice.enhanced b{display:flex;align-items:center;gap:9px;color:#fff}
+.choice.enhanced em{font:800 11px system-ui;color:#fff;background:#bc2742;border-radius:5px;padding:2px 6px}
+.choice.enhanced i{display:block;font:600 12px/1.35 system-ui;color:#ffafbc;margin-top:6px}
+.choice.enhanced:hover,.choice.enhanced:focus-visible{border-color:#ffb6be;background:#532231}
+.badge.enhanced{padding:3px 6px}
+#board{z-index:0}
+body{overflow-x:clip}
+#flames{position:absolute;pointer-events:none;inset:-32px;width:calc(100% + 64px);height:calc(100% + 64px);z-index:2}
+body.dependent{animation:pulseBg 2.1s infinite}
+@keyframes pulseBg{0%,38%,100%{background-color:#0d1117}12%,26%{background-color:#1c1621}18%{background-color:#11131b}}
+body.heroic::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:6;box-shadow:inset 0 0 38px #f22a38aa,inset 0 0 7px #ff4034;animation:heroWave 2.4s ease-in-out infinite alternate}
+@keyframes heroWave{from{opacity:.48}to{opacity:.85}}
+body.cornered #playerHpFill{background:#fa394a}
+body.cornered .playerPanel{animation:dangerBeat 1.4s ease-in-out infinite}
+@keyframes dangerBeat{0%,38%,100%{scale:1}12%,25%{scale:1.015;box-shadow:0 0 13px #f43d5355;border-color:#de4856}18%{scale:1}}
+.prism .boardShell::after,.lucky .comboPanel::after{content:"";pointer-events:none;position:absolute;inset:-2px;z-index:3;border-radius:17px;padding:4px;background:linear-gradient(120deg,#ff4056,#ffcf36,#73ff7c,#36eafa,#6e74ff,#ff47df,#ff4056) 0 0/240% 100%;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;animation:prismatic 2s linear infinite alternate}
+.lucky .comboPanel{box-shadow:0 0 14px #9e71ffa6}
+@keyframes prismatic{to{background-position:100% 0}}
+.dmg.blast{background:#d20822;color:#ffec38;border-color:#ffac29;animation:pop 1.08s forwards,quiver .08s 8}
+@keyframes quiver{0%,100%{translate:-2px 1px}50%{translate:2px -2px}}
+.fx43{pointer-events:none;position:fixed;z-index:8;user-select:none}
+#upgrade .modal,#discard .modal{scrollbar-width:thin}
+#upgrade .choice small,#discard .choice small{font-size:13px}
+#upgrade .choice i,#discard .choice i{letter-spacing:.02em}
+@media(max-height:680px){#upgrade .choice,#discard .choice{padding:8px}#upgrade .modal,#discard .modal{padding:12px}}
+@media(prefers-reduced-motion:reduce){.grudgeMist::before,body.heroic::after,body.dependent,body.cornered .playerPanel,.prism .boardShell::after,.lucky .comboPanel::after{animation:none}}
+</style><style>.bookBtn,#archive button,#archive select{border:1px solid #425264;background:#232f40;color:#dae5f2;border-radius:9px;font:600 14px system-ui;padding:9px 13px;cursor:pointer}
+.bookBtn{width:100%;margin-top:10px;color:#ffda8c;border-color:#8d744c}
+#archive{color:#f1f5fc;background:#111922;border:1px solid #415063;border-radius:20px;padding:0;width:min(860px,96vw);max-width:96vw;height:min(850px,94dvh);max-height:94dvh;overflow:hidden}
+#archive[open]{display:flex;flex-direction:column}
+#archive::backdrop{background:#070b10e8}
+body:has(#archive[open]){overflow:hidden}
+#bookHead,.bookRow,#archive header,.rank,.progressLine,.bookTabs{display:flex;align-items:center;gap:8px}
+#bookHead{padding:17px 18px 10px}
+#archiveTitle{font-size:20px;margin:0 auto 0 0}
+.bookTabs{gap:5px}
+#bookNav{padding:0 18px 14px;border-bottom:1px solid #33404e}
+#bookNav button{flex:1}
+#archive button[aria-pressed=true]{background:#ffc665;color:#1b1b1b;border-color:#ffc665}
+#archive button:hover,.bookBtn:hover{border-color:#ffd07c}
+#bookScroll{overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:16px 18px 24px;min-height:0;flex:1}
+.bookRow{justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.bookRow:first-child{position:sticky;top:-16px;background:#111922;z-index:2;padding:10px 0}
+#archive #mode46{color:#ffb5be;border-color:#da5868;background:#42232e}
+#archive #mode46[aria-pressed=true]{background:#862d43;color:white}
+.bookGrid,.summaryGrid,.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px}
+#archive article,.metrics>div,.summaryGrid section{padding:15px;background:#1b2633;border:1px solid #2d3e50;border-radius:13px;overflow-wrap:anywhere}
+#archive article{border-left:4px solid var(--edge,#eda946)}
+#archive .repeat{--edge:#64d9a2}#archive .level{--edge:#689ffa}
+#archive .plus{border:2px solid #d84f68;background:#35232f}
+#archive .missing{background:#161e28;color:#a4afbf;border-color:#3a4551}
+#archive .missing p{color:#acb7c5}
+#archive .locked{text-align:center;color:#98a4b3;display:grid;align-content:center;min-height:135px;--edge:#384553}
+#archive header{justify-content:space-between}
+#archive header span{font-size:13px;color:#d1ddea;background:#101822;padding:4px 9px;border-radius:20px}
+#archive p,#archive i{font-size:14px;line-height:1.6;margin:8px 0 0;color:#d6dfec}
+#archive i{display:block;color:#ffafba;font-style:normal}
+#archive .bookNote{font-size:12px;color:#94a8bf;margin-top:19px}
+#archive .advice{color:var(--edge)}
+#archive .foeArt{background:#111b26;border-radius:12px;overflow:hidden;margin-top:10px}
+.metrics span{color:#b5c4d7;font-size:12px}
+.metrics b{display:block;color:#ffcf85;font-size:clamp(17px,2.3vw,24px);margin-top:5px;font-variant-numeric:tabular-nums}
+#archive h3{font-size:16px;margin:0 0 8px}
+.progressLine,.rank{min-height:38px;font-size:13px}
+.progressLine span{min-width:7em}
+.progressLine progress{flex:1;min-width:20px;accent-color:#6cd8ad}
+.rank span{flex:1}.rank b{color:#ffcf85}
+@media(max-width:650px){
+.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bookGrid,.summaryGrid{grid-template-columns:1fr}
+#archive button,#archive select{font-size:12px;padding:8px 6px}
+#bookHead,#bookNav,#bookScroll{padding-inline:10px}
+#archiveTitle{font-size:16px}
+#bookScroll{scrollbar-gutter:auto}
+.bookRow,.bookTabs{gap:4px}
+#archive .bookRow:first-child{display:grid;grid-template-columns:1fr auto;align-items:start}
+.bookRow .bookTabs{flex-wrap:wrap}
+}
+.hpbar{position:relative}
+#hpTrail,.hpbar #enemyHp{position:absolute;inset:0 auto 0 0;height:100%;width:100%}
+#hpTrail{background:#922736;transition:width .62s cubic-bezier(.19,.68,.21,1) .11s}
+.hpbar #enemyHp{background:#38ce82}
+.grudgeMist{position:relative;isolation:isolate;overflow:visible;box-shadow:inset 0 0 13px #5b1488}
+.grudgeMist .value,.grudgeMist .label{position:relative;color:#e4bcff;z-index:1}
+.grudgeMist::before,.grudgeMist::after{content:"";position:absolute;inset:-10% -6% 0;pointer-events:none;background:radial-gradient(ellipse at 8% 60%,#5a087d,transparent 23%),radial-gradient(ellipse at 34% 12%,#5d087f,transparent 27%),radial-gradient(ellipse at 92% 63%,#560381,transparent 28%),radial-gradient(ellipse at 75% 15%,#490566,transparent 29%);filter:blur(5px);animation:smoke46 2.25s ease-out infinite}
+.grudgeMist::after{animation-delay:-1.2s;animation-duration:2.65s;scale:-1 1}
+@keyframes smoke46{0%{opacity:0;transform:translateY(12px)}22%{opacity:.95}55%{opacity:.68;transform:translate(3px,-9px) scale(1.06)}100%{opacity:0;transform:translate(-5px,-35px) scale(1.18,1.6)}}
+@media(prefers-reduced-motion:reduce){.grudgeMist::before,.grudgeMist::after{animation:none}}
+</style></head>
+<body>
+<div class="overlay" id="debut" role="dialog" aria-modal="true" aria-labelledby="foeTitle"><div class="modal">
+<small id="foeFloor"></small><h2 id="foeTitle"></h2><p id="foeRule"></p>
+<div id="foeDemo" class="demo"></div><p id="foeTip" class="hint"></p>
+<button id="foeNext" class="primary"></button></div></div>
+<button id="langBtn" type="button">English</button>
+<div class="wrap">
+<button class="pauseBtn" id="pauseBtn">⏸ 一時停止</button>
+<h1>2048 ROGUELIKE</h1>
+<div class="stats"><div class="card"><div class="label">FLOOR</div><div class="value" id="floor">1</div></div><div class="card"><div class="label">BASE ATK</div><div class="value" id="atk">5</div></div><div class="card"><div class="label">SCORE</div><div class="value" id="score">0</div></div></div>
+<div class="panel enemy"><div class="enemyTop"><span id="enemyName"></span><span id="enemyText"></span></div><div class="hpbar"><div id="hpTrail"></div><div class="hp" id="enemyHp"></div></div></div>
+<div class="panel comboPanel"><div class="comboHeader"><span>COMBO <span class="comboNum" id="combo">0</span></span><span class="mult" id="mult">×1.00</span><span id="timer">-</span></div><div class="comboBar"><div class="comboFill" id="comboFill"></div></div></div>
+<div class="boardShell"><div class="board" id="board"></div><div class="damageStage" id="damageStage"></div></div>
+<div class="playerDamageStage" id="playerDamageStage"></div>
+<div class="panel playerPanel"><div class="playerTop"><span>PLAYER HP</span><span id="playerHp"></span></div><div class="playerHpBar"><div class="playerHpFill" id="playerHpFill"></div></div></div>
+<div class="panel skills"><div class="skillTitle">SKILLS / Up to 5 cards + one-time skills</div><div class="skillList" id="skillList"></div></div>
+<div class="log" id="log">Merge numbers to attack!</div>
+<button class="restart" id="restart">↻ Restart</button>
+<div class="help">Mobile: Swipe　PC: Arrow keys / WASD / Space to pause</div>
+</div>
+
+<div class="overlay" id="start"><div class="modal"><h2>2048 ROGUELIKE</h2><div>数字を合体させて敵を倒そう。</div><button class="primary" id="startBtn">ゲーム開始</button><button id="learn">チュートリアル</button><button class="bookBtn" id="bookStart">実績・図鑑</button></div></div>
+<div class="overlay" id="upgrade"><div class="modal"><h2>LEVEL UP!</h2><div id="floorRule">3枚から1つ選択</div><div class="choices" id="choices"></div></div></div>
+<div class="overlay" id="discard"><div class="modal"><h2>カード枠が満杯</h2><div>新しいカードを得るため、捨てるカードを1枚選んでください。</div><div class="choices" id="discardChoices"></div><button class="primary" id="discardBack">← 戻る</button></div></div>
+<div class="overlay" id="gameover"><div class="modal"><h2>GAME OVER</h2><div id="final"></div><button class="primary" onclick="location.reload()">もう一度遊ぶ</button><button class="bookBtn" id="bookEnd">実績・図鑑</button></div></div>
+<dialog id="archive" aria-labelledby="archiveTitle"><div id="bookHead"><h2 id="archiveTitle"></h2><button id="bookLang"></button><button id="closeBook" autofocus></button></div><nav class="bookTabs" id="bookNav"></nav><div id="bookScroll"></div></dialog>
+
+<script>
+'use strict';
+
+// Per-run unlocks are independent of the five equipped slots.
+const unlocked=new Set();
+const up=id=>unlocked.has(id)&&owned(id);
+const upgrades={
+sacrifice:['さらなる生贄はあなたを不死にする','A further sacrifice grants immortality.','致死ダメージ時に基礎攻撃力が2倍。手詰まり時はこのカードを消費し、盤面・ウロボロス・コンボを初期化して復活。次回は通常版。','Double base ATK on lethal damage. When stuck, consume this card to reset the board, Ouroboros and combo. It returns unenhanced.'],
+berserker:['痛みが闘争心を掻き立てる','Pain fuels the fight.','受けたダメージを基礎攻撃力に加算。HP75%以下の与ダメージが4倍に。','Add damage taken to base ATK. Damage at 75% HP or less rises to 4×.'],
+chainCannon:['連鎖、連鎖、連鎖','Chain, chain, chain.','追加攻撃の回数が合体数と同じになる。','Gain one extra attack per merge.'],
+overreaction:['破壊的反応を観測','Destructive reaction detected.','発動時の与ダメージが10倍に。','Damage rises to 10× on activation.'],
+multiplication:['世界を数字で埋め尽くせ','Fill the world with numbers.','増殖前に最小値のタイルをすべて2倍にする。','Double all minimum-value tiles before copying them.'],
+dependence:['もっと……もっと！','More… more!','発動時に基礎攻撃力がさらに1%上昇。コンボ受付時間の減少量が半減。','Gain another 1% base ATK per trigger. Halve the combo timer penalty.'],
+embryo:['膨れ上がった細胞はあなたの傷をも治す','Swelling cells mend your wounds.','発動時にコンボ数×コンボ倍率分のHPを回復。','Heal for combo count × combo multiplier on activation.'],
+blessing:['あいつにも同じ痛みを','Let them feel it too.','毎ターンの自傷が最大HPの4%に増加。敵も毎ターン最大HPの2%を失う。','Self-damage rises to 4% of max HP per turn. Enemies lose 2% of their max HP each turn.'],
+backwater:['もっと追い込め','Push me further.','戦闘開始時のHPが10%に。敵から受けるダメージを通常の30%に軽減。','Start battles at 10% HP. Take 30% of normal enemy damage.'],
+emperor:['朕が国家なり','I am the state.','最大値と同じタイルでも発動。対象を1枚作るごとに盤面の合計値を基礎攻撃力に加算。','Matching the maximum also triggers the effect. Add the board total to base ATK per qualifying tile.'],
+grudge:['募る','It festers.','受けたダメージを基礎攻撃力に加算。','Add damage taken to base ATK.'],
+hunger:['飢餓の民よ','O starving masses.','移動後、同じ数字のタイルを1組自動で合体させる。追加攻撃は発生しない。','After moving, automatically merge one matching pair without an extra attack.'],
+mummy:['ミイラ取り','Into the tomb.','与ダメージが4倍に。','Damage rises to 4×.'],
+greed:['持ち得ないものが欲しいのだ','I want what I cannot have.','発動時にもう1枚消し、コンボ倍率をさらに1.03倍にする。','Consume one more tile per trigger for an additional 1.03× combo multiplier.'],
+accumulation:['溜めて溜めて放つ','Charge, charge, release.','攻撃せずに移動するたび、次の攻撃が2倍、3倍、4倍…と強くなる。','Each consecutive move without attacking boosts the next attack to 2×, 3×, 4× and so on.'],
+gambler:['俺の魂を賭けよう','I wager my soul.','抽選倍率をそれぞれ2乗し、0.01倍・0.25倍・1倍・4倍・9倍に変更。','Square each multiplier. Possible rolls become 0.01×, 0.25×, 1×, 4× and 9×.'],
+colored:['苦行の果てにあなたは大いなる力を手に入れた','From hardship comes great power.','被ダメージの固定を解除。与ダメージが常に10倍に。','Remove the fixed incoming damage effect. Always deal 10× damage.'],
+extraction:['抽出中……','Extracting…','タイルが出現するターンの与ダメージが1.5倍に。','Deal 1.5× damage on tile-spawn turns.'],
+hero:['勇ましく、美しい','Brave and beautiful.','毎ターン、基礎攻撃力が1%上昇。','Gain 1% base ATK each turn.']
+};
+let offers=null,charge=0,spreadPending=false,armed=false;
+function decorate(b,s,held=false){
+ const id=s[2],en=currentLang==='en',data=upgrades[id];
+ if(!data||!(unlocked.has(id)||(!held&&owned(id))))return;
+ const tag=unlocked.has(id)?(en?'Enhanced':'強化済み'):(en?'Enhance':'強化');
+ b.classList.add('enhanced');
+ b.innerHTML='<b>'+skillName(s[0])+'<em>'+tag+'</em></b><small>'+data[en?3:2]+'</small><i>「'+data[en?1:0]+'」</i>';
+}
+function drawOffers(){
+ const pool=available();
+ for(let i=0;i<Math.min(3,pool.length);i++){
+   const k=i+Math.floor(Math.random()*(pool.length-i));
+   [pool[i],pool[k]]=[pool[k],pool[i]];
+ }
+ return pool.slice(0,3);
+}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const indices=pred=>board.map((v,i)=>pred(v)?i:-1).filter(i=>i>=0);
+function crown(created,oldMax){
+ best('tile',Math.max(0,...created));
+ if(!up('emperor'))return;
+ const n=created.filter(v=>v>0&&v>=oldMax).length;
+ if(!n)return;
+ const bonus=n*board.reduce((a,v)=>a+v,0);
+ emperorBonus+=bonus;baseAttack+=bonus;
+ wisps($('atk').parentElement,'#ffe798');
+ soft(660,.22);
+}
+function autoPair(){
+ const vals=[...new Set(board.filter(v=>v&&board.indexOf(v)!==board.lastIndexOf(v)))];
+ if(!vals.length)return;
+ const v=pick(vals),ids=indices(x=>x===v),a=pick(ids),b=pick(ids.filter(i=>i!==a)),mx=Math.max(...board);
+ board[a]=0;board[b]*=2;turnNewTiles.push({i:b,v:board[b]});
+ queueTileEffect([b],'up');crown([board[b]],mx);soft(190,.1);
+}
+function spread(){
+ if(!spreadPending)return;
+ spreadPending=false;
+ if(!skills.multiplication||!board.some(Boolean))return;
+ const before=board.slice(),min=Math.min(...board.filter(Boolean));
+ const ids=indices(v=>v===min),free=indices(v=>!v);
+ const enhanced=up('multiplication');
+ if(enhanced)ids.forEach(i=>board[i]*=2);
+ const value=min*(enhanced?2:1)*(skills.extraction?4:1);
+ if(value>minSpawnValue)for(let k=0;k<3&&free.length;k++){
+   const i=free.splice(Math.floor(Math.random()*free.length),1)[0];board[i]=value;
+ }
+ turnNewTiles=[];recordRaised(before);queueBoardDiff(before,board);
+ crown(turnNewTiles.map(t=>t.v),Math.max(...before));processEmperor();triggerGreed();ensureBoardNotEmpty();soft(494,.13);
+}
+function hurt(d,enemyHit){
+ if(d<=0)return;
+ playerHp=Math.max(0,playerHp-d);
+ if(enemyHit&&skills.grudge)baseAttack*=1.01;
+ baseAttack+=d*(Number(up('berserker'))+Number(up('grudge')));
+ if(playerHp>0||!skills.sacrifice)return;
+ const v=board.filter(Boolean);
+ if(up('sacrifice'))baseAttack*=2;
+ if(v.length<3)return;
+ const m=Math.max(...v),i=board.indexOf(m);
+ if(up('sacrifice'))sacrificeFx(i);
+ board[i]=0;playerHp=Math.min(maxHp,m);
+ setLog('生贄！ '+fmt(m)+'を犠牲に復活！','Sacrifice! Revived by sacrificing '+fmt(m)+'!');
+}
+function rescue(){
+ if(!up('sacrifice')||playerHp<=0||canMoves())return false;
+ combo=0;deadline=0;frozenRemaining=0;clearInterval(timerId);timerId=null;
+ skills.sacrifice=false;unlocked.delete('sacrifice');
+ board=empty();skills.ouroboros=0;minSpawnValue=0;greedUroborosUsed=false;
+ mageTarget=hunterTarget=-1;pendingTileEffects=[];turnNewTiles=[];
+ spawnTileAt(0);spawnTileAt(15);previousMax=Math.max(...board);
+ rebirth();setLog('生贄を消費し、盤面を再生。コンボをリセット！','Sacrifice consumed. Board restored and combo reset.');
+ return true;
+}
+function prime(){
+ armed=up('extraction')&&(skills.chaos||skills.mummy||spawnCount%2===0);
+ if(armed)noise(.045,3100,.017);
+}
+function soft(hz,duration){tone(hz,duration,'sine',.012)}
+function noise(duration,freq,gain,rise=false){
+ try{
+ const a=ensureAudio();if(!a)return;
+ const buf=a.createBuffer(1,Math.ceil(a.sampleRate*duration),a.sampleRate),v=buf.getChannelData(0);
+ for(let i=0;i<v.length;i++)v[i]=Math.random()*2-1;
+ const node=a.createBufferSource(),filter=a.createBiquadFilter(),vol=a.createGain(),t=a.currentTime;
+ node.buffer=buf;filter.type='bandpass';filter.frequency.value=freq;
+ filter.frequency.exponentialRampToValueAtTime(freq*(rise?3:.3),t+duration);
+ vol.gain.value=.0001;vol.gain.linearRampToValueAtTime(gain,t+duration*(rise?.52:.04));
+ vol.gain.exponentialRampToValueAtTime(.0001,t+duration);
+ node.connect(filter).connect(vol).connect(a.destination);node.start()
+ }catch{}
+}
+function whoosh(n){
+ noise(.19+n*.045,220+n*62,.026+n*.006,true);
+ for(let j=1;j<=n;j++)tone(85*(1+j*.5),.12+n*.035,'triangle',.005);
+}
+const motionOK=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function transient(x,y,style,frames,duration,text=''){
+ if(!motionOK()||!document.body.animate)return;
+ const d=document.createElement('div');d.className='fx43';d.textContent=text;
+ d.style.cssText='left:'+x+'px;top:'+y+'px;'+style;
+ document.body.append(d);
+ const a=d.animate(frames,{duration,easing:'ease-out',fill:'forwards'});
+ a.onfinish=a.oncancel=()=>d.remove()
+}
+function dust(x,y,c,frames,ms,size=4){
+ transient(x,y,'border-radius:50%;background:'+c+';box-shadow:0 0 8px '+c+';width:'+size+'px;height:'+size+'px',frames,ms)
+}
+function cellRect(i){return $('board').children[i]?.getBoundingClientRect()}
+function ascend(i,v){
+ const r=cellRect(i);if(!r)return;
+ transient(r.left,r.top,'display:grid;place-items:center;color:white;background:#b5ffff61;border:2px solid #d4ffff;border-radius:10px;font-weight:900;width:'+r.width+'px;height:'+r.height+'px;font-size:'+r.width*.32+'px',
+ [{opacity:0},{opacity:.8,offset:.2},{opacity:0,transform:'translateY(-85px) scale(.7)'}],620,fmt(v))
+}
+function greedyLights(i){
+ const a=cellRect(i),b=$('mult').getBoundingClientRect();if(!a)return;
+ const x=a.left+a.width/2,y=a.top+a.height/2;
+ for(let j=0;j<24;j++){
+ const t=j*Math.PI/12;
+ dust(x,y,'#ffe680',[{opacity:.4},{transform:'translate('+Math.cos(t)*28+'px,'+Math.sin(t)*28+'px)',opacity:1,offset:.26},
+ {transform:'translate('+(b.left+b.width/2-x)+'px,'+(b.top+b.height/2-y)+'px)',opacity:0}],480+j*5)
+ }
+}
+function wisps(el,c){
+ const r=el.getBoundingClientRect();
+ for(let j=0;j<7;j++)transient(r.left+r.width*j/7,r.top,'width:20px;height:26px;filter:blur(6px);background:'+c+';border-radius:50%',
+ [{opacity:.65},{opacity:0,transform:'translate('+Math.sin(j)*17+'px,-56px) scale(1.6)'}],650+j*42)
+}
+function curseFlash(){
+ if(!motionOK())return;
+ const panel=document.querySelector('.enemy');
+ panel.animate?.([{backgroundColor:'#20252c'},{backgroundColor:'#450763',offset:.1},{backgroundColor:'#20252c'}],650);
+ $('enemyHp').animate?.([{background:'#4c006d'},{background:'#77099c',offset:.75},{background:getComputedStyle($('enemyHp')).backgroundColor}],380);
+ $('enemyHp').parentElement.animate?.([{translate:'-2px'},{translate:'2px'},{translate:'0px'}],{duration:82,iterations:3})
+}
+function sacrificeFx(i){
+ const r=cellRect(i),b=$('board').getBoundingClientRect();if(!r)return;
+ for(let j=0;j<32;j++){
+ const t=j*2.4;
+ dust(r.left+r.width/2,r.top+r.height/2,'#fffbd0',[{opacity:1},{opacity:0,transform:'translate('+Math.cos(t)*95+'px,'+Math.sin(t)*95+'px)'}],430+j*9,5);
+ dust(b.left+Math.random()*b.width,b.top,'#ffe89e',[{opacity:0},{opacity:1,offset:.21},{opacity:0,transform:'translate(10px,'+b.height*.8+'px)'}],680+j*17)
+ }
+ soft(1047,.42);setTimeout(()=>soft(1568,.55),95)
+}
+function rebirth(){
+ noise(.65,390,.033,true);[523,659,784].forEach(hz=>setTimeout(()=>soft(hz,.65),320));
+ if(!motionOK())return;
+ vortex();document.querySelector('.wrap').animate?.([{},{transform:'rotate(18deg) scale(.8)',offset:.2},{transform:'rotate(120deg) scale(.24)',offset:.4},{transform:'none',offset:.52},{}],1100);
+ transient(0,0,'width:100vw;height:100dvh;z-index:100010;background:#fff',[{opacity:0},{opacity:1,offset:.36},{opacity:1,offset:.55},{opacity:0}],1150);
+ transient(innerWidth/2,innerHeight/2,'margin:-85vmax;width:170vmax;height:170vmax;border-radius:50%;background:repeating-conic-gradient(#fff0 0deg,#fff7ad 16deg,#fff0 38deg);filter:blur(15px);z-index:100009',[{opacity:0,transform:'rotate(0) scale(.4)'},{opacity:.85,offset:.45},{opacity:0,transform:'rotate(245deg) scale(1)'}],850)
+}
+let flameCanvas,fireFrame=0,fireLast=0;
+function syncFx(){
+ const c=document.body.classList;
+ c.toggle('dependent',!!up('dependence'));c.toggle('heroic',!!up('hero'));
+ c.toggle('cornered',!!up('backwater'));c.toggle('prism',!!up('colored'));
+ c.toggle('lucky',!!up('gambler')&&combo>=20);
+ $('atk').parentElement.classList.toggle('grudgeMist',!!up('grudge'));
+ if(!fireFrame&&motionOK()&&(charge||up('berserker')))fireFrame=requestAnimationFrame(fire);
+}
+function fire(t){
+ fireFrame=0;
+ const red=up('berserker')&&playerHp<=maxHp*.75,blue=up('accumulation')?Math.min(5,charge):0;
+ if(!red&&!blue){if(flameCanvas)flameCanvas.hidden=true;return}
+ fireFrame=requestAnimationFrame(fire);
+ if(t-fireLast<33)return;fireLast=t;
+ if(!flameCanvas){
+ flameCanvas=document.createElement('canvas');flameCanvas.id='flames';
+ document.querySelector('.boardShell').append(flameCanvas)
+ }
+ flameCanvas.hidden=false;
+ const w=flameCanvas.clientWidth,h=flameCanvas.clientHeight;
+ if(!w||!h)return;
+ if(w!==flameCanvas.width||h!==flameCanvas.height){flameCanvas.width=w;flameCanvas.height=h}
+ const ctx=flameCanvas.getContext('2d');ctx.clearRect(0,0,w,h);
+ const a=w/2-32,b=h/2-32,clock=t*.0035;
+ ctx.save();ctx.translate(w/2,h/2);
+ // A single closed contour with rounded corners, flowing ridges and a hotter core.
+ const heat=blue?6+blue*3.4:0;
+ function wave(q,phase){
+   return .52+.15*Math.sin(7*q+clock+phase)+.13*Math.sin(13*q-clock*1.3+phase)
+       +.20*Math.pow(.5+.5*Math.sin(29*q+clock*1.7+Math.sin(11*q-clock)),3);
+ }
+ function band(power,phase,color,scale){
+   ctx.beginPath();
+   for(let j=0;j<=320;j++){
+     const q=j*Math.PI/160,c=Math.cos(q),s=Math.sin(q);
+     const r=1/Math.pow((c/a)**24+(s/b)**24,1/24);
+     const height=phase===-1?Math.min(19*wave(q,0),heat*wave(q,2)):power*wave(q,phase);
+     const n=scale*(4+height)*(1-.14*s);
+     const x=(r+n)*c,y=(r+n)*s;
+     if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)
+   }
+   ctx.closePath();ctx.fillStyle=color;ctx.fill();
+ }
+ ctx.shadowBlur=10;ctx.shadowColor=blue&&red?'#bc4bff':red?'#ff5428':'#209fff';
+ if(red)band(19,0,'#ff4218',1);
+ if(blue)band(heat,2,'#177dff',1);
+ ctx.shadowBlur=0;
+ if(red&&blue)band(Math.min(19,heat),-1,'#993dff',.94);
+ const core=red&&blue?'#efbdff':red?'#ffd177':'#8ff5ff';
+ band(Math.max(red?19:0,heat),1,core,.43);
+ ctx.globalCompositeOperation='destination-out';
+ ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-a+2,-b+2,a*2-4,b*2-4,16);else ctx.rect(-a,-b,2*a,2*b);ctx.fill();
+ ctx.restore();
+}
+// Radial displacement rotates inner pixels more than the perimeter.
+function vortex(){
+ if(!document.createElementNS)return;
+ const size=128,c=document.createElement('canvas');c.width=c.height=size;
+ const g=c.getContext('2d');if(!g)return;
+ const pixels=g.createImageData(size,size);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const u=(x+.5)/size-.5,v=(y+.5)/size-.5;
+  const angle=Math.pow(Math.max(0,1-1.7*Math.hypot(u,v)),2)*5;
+  const a=Math.cos(angle)-1,b=Math.sin(angle),idx=4*(x+y*size);
+  pixels.data[idx]=255*(.5+u*a-v*b);
+  pixels.data[idx+1]=255*(.5+u*b+v*a);
+  pixels.data[idx+3]=255
+ }
+ g.putImageData(pixels,0,0);
+ const ns='http://www.w3.org/2000/svg',fx=document.createElementNS(ns,'svg');
+ fx.style.cssText='position:fixed;width:0;height:0;pointer-events:none';
+ const key='swirl'+Math.round(performance.now());
+ fx.innerHTML='<filter id="'+key+'" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB"><feImage href="'+c.toDataURL()+'" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G"><animate attributeName="scale" from="0" to="1" dur="0.39s" fill="freeze"/></feDisplacementMap></filter>';
+ document.body.append(fx);
+ const wrap=document.querySelector('.wrap');wrap.style.filter='url(#'+key+')';
+ fx.querySelector('animate')?.beginElement?.();
+ setTimeout(()=>{if(wrap.style.filter.includes(key))wrap.style.filter='';fx.remove()},460)
+}
+
+const S=4;
+let board=[],playerHp=40,maxHp=40,floor=1,score=0,enemy=null,baseAttack=5,combo=0,heroBonus=0,greedMultiplier=1,embryoTimeBonus=0,deadline=0,timerId=null,canMove=false,touch=null,previousMax=0,minSpawnValue=0,audioCtx=null,enemyTurn=0,mageTarget=-1,hunterTarget=-1,emperorBonus=0,freezeStarted=0,spawnCount=0,paused=false,greedRecord=0,turnNewTiles=[],greedUroborosUsed=false,pendingTileEffects=[];
+
+let skills={regen:0,maxHp:0,comboTime:0,baseUp:0,comboUp:0,sacrifice:false,magician:false,ouroboros:false,mushroom:false,devil:false,chaos:false,weakling:false,berserker:false,chainCannon:false,overreaction:false,multiplication:false,dependence:false,embryo:false,blessing:false,backwater:false,emperor:false,grudge:false,hunger:false,mummy:false,greed:false,lust:false,accumulation:0,alchemist:0,reversal:0,gluttony:0,reaper:0,gambler:0,bomb:0,anger:0};
+
+let levelMaxHpFactor=1,levelBaseUpFactor=1,frozenRemaining=0,angerComboMode=false;
+let currentLang='ja';
+
+const LANG={
+  skills:{
+    '生贄':['Sacrifice','When you take lethal damage, sacrifice one tile with the highest value on the board to revive.'],
+    'マジシャン':['Magician','Double the Combo multiplier. Reduce the Combo timer by 60%.'],
+    '狂戦士':['Berserker','Deal 2× damage when HP is 75% or lower.'],
+    '連鎖砲':['Chain Cannon','3 simultaneous merges add 1 extra attack. 5 simultaneous merges add another extra attack.'],
+    '過剰反応':['Overreaction','If a tile created this turn is equal to or greater than the previous turn’s maximum value, deal 3× damage.'],
+    '増殖':['Multiplication','After choosing or skipping a skill, create up to 3 copies of the current smallest tile in random empty spaces.'],
+    '依存':['Dependence','During a Combo, Base Attack increases by 6 each turn. The Combo timer is slightly reduced.'],
+    '胚':['Embryo','Increase Combo by the number of merges made in one turn. The Combo timer increases whenever a skill activates.'],
+    '呪福':['Cursed Blessing','Increase Base Attack by 6% every turn, taking damage equal to 2% of Max HP each time.'],
+    '背水':['Last Stand','Start each battle with half HP. Damage dealt is multiplied by Max HP ÷ Current HP ÷ 2.'],
+    '帝王':['Emperor','Add the updated maximum tile value on the board to Base Attack whenever the maximum increases.'],
+    '恨み':['Grudge','Increase Base Attack by 1% whenever you take damage.'],
+    '空腹':['Hunger','Multiply damage dealt by the number of empty spaces ×0.25.'],
+    'ミイラ':['Mummy','Deal 2× damage. Tiles are generated only when a merge occurs. If no merge is possible, generate a tile with the minimum value on the board.'],
+    '強欲':['Greed','Destroy tiles exceeding the maximum tile value at acquisition, then multiply the Combo multiplier by 1.03.'],
+    '蓄積':['Accumulation','Increase Base Attack by 1% on turns when you do not attack.'],
+    'ギャンブラー':['Gambler','Multiply damage dealt by a random value from 0.1× to 3×. Higher Combo makes larger multipliers more likely.'],
+    '色眼鏡':['Colored Glasses','Damage taken from enemies is always half of Max HP, rounded up.'],
+    '色欲':['Lust','Double 3 randomly selected tiles, then randomly remove 1 tile from the board.'],
+    '抽出':['Extraction','Normal tile generation occurs only once every 2 turns, but generated tile values are multiplied by 4. Greed’s threshold value is also multiplied by 4.'],
+    'ウロボロス':['Ouroboros','Destroy all tiles with the current maximum and minimum values. Afterwards, tiles with values at or below the destroyed minimum can no longer appear.'],
+    'キノコ':['Mushroom','Double all tiles with the current minimum value.'],
+    '悪魔の契約':['Devil’s Contract','Double every tile on the board and reduce one Blue Level-Up skill to Lv0.'],
+    '混沌':['Chaos','For the next battle only, newly generated tiles use one of the values already on the board. 2 tiles appear and 1 tile disappears each turn.'],
+    '弱者':['Weakling','Halve Max HP and add half of the lost Max HP to Base Attack.'],
+    '錬金術師':['Alchemist','When acquired, destroy all tiles with the minimum value and add their total value to Base Attack.'],
+    '反転':['Reversal','When acquired, swap the maximum and minimum tile values on the board.'],
+    '暴食':['Gluttony','When acquired, destroy one tile with the maximum value and add 1.2× its value to Base Attack.'],
+    '死神':['Reaper','Halve the enemy’s HP and double the enemy’s Attack.'],
+    '爆弾':['Bomb','When acquired, destroy all tiles except one tile with the maximum value. Add twice the total value of the destroyed tiles to Base Attack.'],
+    '勇者':['Hero','Take 1.3× damage. Increase the Combo multiplier by 0.01 each turn.'],
+    '洗浄':['Cleanse','Randomly destroy 2 minimum-value tiles and add the sum of their values to Combo.'],
+    '再生':['Regeneration','At Lv1, recover 2 HP each turn. The amount healed doubles with each level.'],
+    '生命力強化':['Vitality','Double Max HP each time this skill is acquired.'],
+    'コンボ延長':['Combo Extension','Greatly increase the Combo timer with each level.'],
+    '基礎強化':['Base Attack Up','Multiply current Base Attack by 1.2.'],
+    'コンボ強化':['Combo Up','Increase the amount added to the Combo multiplier by 0.03.'],
+    '憤怒':['Anger','Multiply Base Attack by half of the current Combo multiplier. Reset the Combo timer, Combo multiplier, and Combo count to their initial values.']
+  },
+  enemies:{
+    'ゴブリン':'Goblin','スライム':'Slime','オーガ':'Ogre','ゴーレム':'Golem','魔術師':'Mage','ハンター':'Hunter'
+  },
+  ui:{
+    pause:'Pause',resume:'Resume',paused:'Paused',resumed:'Game resumed!',
+    start:'Start Game',restart:'Restart',back:'← Back',playAgain:'Play Again',
+    noSkill:'No skill was acquired this time!',skip:'Skip',
+    startHelp:'Merge numbers to defeat the enemy.',
+    help:'Mobile: Swipe　PC: Arrow keys / WASD / Space to pause',
+    skills:'SKILLS / Up to 5 cards + one-time skills',
+    odd:'Odd Floor: Cards + repeatable skills',
+    even:'Even Floor: Level-up skills only',
+    choose:'Choose 1 of 3',
+    full:'Card Slots Full',
+    discardHelp:'Choose one card to discard to make room for a new card.',
+    none:'None',
+    floorReached:'Floor Reached',
+    score:'Score'
+  }
+};
+
+function skillName(s){return currentLang==='en'&&LANG.skills[s]?LANG.skills[s][0]:s}
+function skillDesc(s){return currentLang==='en'&&LANG.skills[s]?LANG.skills[s][1]:defs.find(x=>x[0]===s)?.[1]||''}
+function enemyDisplayName(n){return currentLang==='en'?(LANG.enemies[n]||n):n}
+function setLog(textJa,textEn){
+  $('log').textContent=currentLang==='en'?(textEn??textJa):textJa;
+}
+function setLanguage(lang){
+  currentLang=lang==='en'?'en':'ja';
+  document.documentElement.lang=currentLang;bookLabels();
+  if(enemy)$('enemyName').textContent=enemyDisplayName(enemy.name);
+  if($('debut').style.display==='flex')showEncounter();
+  $('langBtn').textContent=currentLang==='ja'?'English':'日本語';
+  $('pauseBtn').textContent=paused?(currentLang==='en'?'▶ Resume':'▶ 再開'):(currentLang==='en'?'⏸ Pause':'⏸ 一時停止');
+
+  document.querySelector('#start .modal > div').textContent=currentLang==='en'?LANG.ui.startHelp:'数字を合体させて敵を倒そう。';
+  $('startBtn').textContent=currentLang==='en'?LANG.ui.start:'ゲーム開始';
+  document.querySelector('#discard .modal h2').textContent=currentLang==='en'?LANG.ui.full:'カード枠が満杯';
+  document.querySelector('#discard .modal > div').textContent=currentLang==='en'?LANG.ui.discardHelp:'新しいカードを得るため、捨てるカードを1枚選んでください。';
+  $('discardBack').textContent=currentLang==='en'?LANG.ui.back:'← 戻る';
+  document.querySelector('#gameover .modal button').textContent=currentLang==='en'?LANG.ui.playAgain:'もう一度遊ぶ';
+  document.querySelector('.skillTitle').textContent=currentLang==='en'?LANG.ui.skills:'SKILLS / カード最大5枚＋使い切りスキル';
+  document.querySelector('.help').textContent=currentLang==='en'?LANG.ui.help:'スマホ: スワイプ　PC: 矢印キー・WASD / Spaceで一時停止';
+
+  const labels=document.querySelectorAll('.stats .label');
+  if(labels.length>=3){
+    labels[0].textContent='FLOOR';
+    labels[1].textContent='BASE ATK';
+    labels[2].textContent='SCORE';
+  }
+  document.querySelector('.playerTop span').textContent='PLAYER HP';
+  document.querySelector('.comboHeader > span:first-child').childNodes[0].nodeValue='COMBO ';
+
+  renderSkills();
+  if($('upgrade').style.display==='flex') showUpgrade();
+  if($('discard').style.display==='flex'){
+    // Rebuild discard choices in the selected language.
+    const box=$('discardChoices');
+    box.querySelectorAll('.choice').forEach((b)=>{
+      const jp=defs.find(x=>x[0]===b.dataset.skill);
+      if(jp){
+        b.querySelector('b').textContent=skillName(jp[0]);
+        b.querySelector('small').textContent=skillDesc(jp[0]);decorate(b,jp,true);
+      }
+    });
+  }
+  if(currentLang==='en'){
+    if($('log').textContent==='数字を合体させて攻撃！') setLog(LANG.ui.startHelp,LANG.ui.startHelp);
+  }
+}
+
+
+const enemies=[
+ {name:'ゴブリン',type:'goblin'},
+ {name:'スライム',type:'slime'},
+ {name:'オーガ',type:'ogre'},
+ {name:'ゴーレム',type:'golem'},
+ {name:'ハンター',type:'hunter'},
+ {name:'魔術師',type:'mage'}
+];
+function encounter(n){
+ const last=Math.min(Math.floor(n/10),enemies.length-1);
+ const offset=n-last*10;
+ return {foe:enemies[(last+offset)%(last+1)],debut:last>0&&offset===0};
+}
+
+const defs=[
+['生贄','致死ダメージを受けたとき、盤面の最大値のタイルを1つを生贄にして復活。','sacrifice','card'],
+['マジシャン','コンボ倍率2倍。コンボ受付時間60%減少。','magician','repeat'],
+['狂戦士','HPが75%以下なら与ダメージ2倍。','berserker','card'],
+['連鎖砲','同時に3合体で攻撃を追加1回、5合体でさらに追加1回攻撃。','chainCannon','card'],
+['過剰反応','そのターン生まれた数字に前ターンの最大値以上があればダメージ3倍。','overreaction','card'],
+['増殖','スキル選択後（スキップ時も含む）、その時点の最小タイルを空きマスに最大3枚生成。','multiplication','card'],
+['依存','コンボ中、毎ターン基礎攻撃力+6。コンボ受付時間微減。','dependence','card'],
+['胚','1ターンの合体数だけコンボ増加。スキルが発動するたびコンボ受付時間増加。','embryo','card'],
+['呪福','毎ターン基礎攻撃力を6%上昇し、その度に最大体力の2%のダメージを受ける。','blessing','card'],
+['背水','戦闘開始時、HPを半分にする。与えるダメージを最大HP÷現在HP÷2倍する。','backwater','card'],
+['帝王','盤面の最大値を基礎攻撃力に加算する。','emperor','card'],
+['恨み','ダメージを受けるたび基礎攻撃力1%上昇。','grudge','card'],
+['空腹','与えるダメージを空きマスの数×0.25倍にする。','hunger','card'],
+['ミイラ','与えるダメージ2倍。合体したときにしかタイルが生成されなくなる。合体できないターンは盤面の最小タイルを生成。','mummy','card'],
+['強欲','習得時の最大タイルを超えたタイルを消し、コンボ倍率を1.03倍する。','greed','card'],
+['蓄積','攻撃しなかったターン、基礎攻撃力1%上昇。','accumulation','card'],
+['ギャンブラー','与えるダメージを0.1倍から3倍にする。コンボが多いほど高い倍率が出やすくなる','gambler','card'],
+['色眼鏡','敵から受けるダメージを常に最大HPの二分の一にする（切り上げ）。','colored','card'],
+['色欲','ランダムなタイルを3つ選んで2倍にし、その後、盤面のタイルからランダムに1つ消す。','lust','repeat'],
+['抽出','通常のタイル生成は2回に1回になるが、出るタイルの値が4倍になる。強欲の基準値も4倍。','extraction','card'],
+['ウロボロス','現在の最大と最小のタイルを全破壊。以後、破壊した最小以下のタイルは出現しない。','ouroboros','repeat'],
+['キノコ','現在の最小のタイルを全て2倍。','mushroom','repeat'],
+['悪魔の契約','盤面にある全てのタイルを2倍にし、青色のレベルアップスキルを1つLv0にする。','devil','repeat'],
+['混沌','次の戦闘のみ、新タイルは盤面のタイルのどれかになり、毎ターン2個出現＋1個消滅。','chaos','repeat'],
+['弱者','最大HPを半分にし、減った最大HPの半分を基礎攻撃力に加える。','weakling','repeat'],
+['錬金術師','取得時、最小値を全て消し、消した合計を基礎攻撃力へ加算する。','alchemist','repeat'],
+['反転','取得時、盤面の最大値と最小値を入れ替える。','reversal','repeat'],
+['暴食','取得時、最大のタイルを1つ消し、その値の1.2倍を基礎攻撃力へ加える。','gluttony','repeat'],
+['死神','敵HPが半分、敵の攻撃力を2倍になる。','reaper','repeat'],
+['爆弾','取得時、最大のタイルだけ残して消滅。消した分の合計の2倍を基礎攻撃力に加算する。','bomb','repeat'],
+['勇者','被ダメージ1.3倍。毎ターンコンボ倍率+0.01。','hero','card'],
+['洗浄','最小タイルをランダムで2つ破壊し、破壊した数字の合計をコンボ数に追加する。','cleanse','repeat'],
+['再生','Lv1で毎ターン2回復。Lvごとに回復量2倍。','regen','level'],
+['生命力強化','取得ごとに最大HP2倍。','maxHp','level'],
+['コンボ延長','Lvごとにコンボ受付時間大幅増加','comboTime','level'],
+['基礎強化','現在の基礎攻撃力を1.2倍。','baseUp','level'],
+['コンボ強化','コンボ倍率の上昇量+0.03。','comboUp','level'],
+['憤怒','現在のコンボ倍率の半分を基礎攻撃力に掛ける。コンボ受付時間・コンボ倍率・コンボ数を初期値に戻す。','anger','repeat']
+];
+
+function $(x){return document.getElementById(x)}
+function level(id){return typeof skills[id]==='number'?skills[id]:(skills[id]?1:0)}
+function owned(id){return level(id)>0}
+function empty(){return Array(16).fill(0)}
+
+function spawnCandidates(){
+  // ここでは「実際に盤面へ出る値」を候補として返す。
+  // 抽出による×4を先に適用してから、ウロボロスの生成下限を判定する。
+  let boardValues=[...new Set(board.filter(Boolean))]
+    .map(v=>skills.extraction?v*4:v)
+    .filter(v=>v>minSpawnValue);
+  if(skills.chaos&&boardValues.length)return boardValues;
+
+  let normalBase=[2,2,2,2,2,2,2,2,2,4];
+  let normal=normalBase
+    .map(v=>skills.extraction?v*4:v)
+    .filter(v=>v>minSpawnValue);
+
+  if(normal.length)return normal;
+  if(skills.ouroboros&&minSpawnValue>0)return [minSpawnValue*2];
+  return normal
+}
+
+function spawnTileAt(i){
+  if(i<0||i>=16||board[i])return false;
+  let c=spawnCandidates();
+  if(!c.length)return false;
+  let v=c[Math.floor(Math.random()*c.length)];
+  if(v<=minSpawnValue)return false;
+  const mx=Math.max(...board);board[i]=v;crown([v],mx);
+  turnNewTiles.push({i,v});
+  return true
+}
+
+function addRandom(){
+  let chaos=!!skills.chaos;
+  let n=chaos?2:1;
+  for(let z=0;z<n;z++){
+    spawnCount++;
+    if(!chaos&&skills.extraction&&spawnCount%2===0)continue;
+    let e=board.map((v,i)=>v?-1:i).filter(i=>i>=0);
+    if(!e.length)continue;
+    let i=e[Math.floor(Math.random()*e.length)];
+    spawnTileAt(i)
+  }
+}
+
+function canMerge(){
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+    let i=r*4+c;
+    if(!board[i])continue;
+    if(c<3&&board[i]===board[i+1])return true;
+    if(r<3&&board[i]===board[i+4])return true
+  }
+  return false
+}
+
+function addMummyMergeTile(){
+  let e=board.map((v,i)=>v?-1:i).filter(i=>i>=0);
+  if(!e.length)return false;
+  let i=e[Math.floor(Math.random()*e.length)];
+  return spawnTileAt(i)
+}
+
+function spawnMummyMinTile(){
+  let vals=board.filter(Boolean),e=board.map((v,i)=>v?-1:i).filter(i=>i>=0);
+  if(!vals.length||!e.length)return false;
+  let v=Math.min(...vals);
+  if(v<=minSpawnValue)return false;
+  let i=e[Math.floor(Math.random()*e.length)];
+  const oldMax=Math.max(...board);board[i]=v;crown([v],oldMax);
+  turnNewTiles.push({i,v,mummy:true,noExtraction:true});
+  return true
+}
+
+function removeRandom(){
+  let e=board.map((v,i)=>v?i:-1).filter(i=>i>=0);
+  if(e.length)board[e[Math.floor(Math.random()*e.length)]]=0
+}
+
+function ensureBoardNotEmpty(){
+  if(board.some(v=>v))return false;
+  let i=Math.floor(Math.random()*16);
+  if(!spawnTileAt(i)){
+    let fallback=minSpawnValue>0?minSpawnValue*2:2;
+    board[i]=fallback;
+    turnNewTiles.push({i,v:fallback})
+  }
+  return true
+}
+
+function processEmperor(){
+  if(!skills.emperor||up('emperor'))return 0;
+  let vals=board.filter(Boolean),mx=vals.length?Math.max(...vals):0;
+  if(mx>previousMax){
+    baseAttack+=mx;
+    emperorBonus+=mx;
+    previousMax=mx;
+    return mx
+  }
+  return 0
+}
+
+function recordRaised(before){
+  for(let i=0;i<16;i++){
+    let b=before[i]||0,v=board[i]||0;
+    if(v>b)turnNewTiles.push({i,v,raised:true})
+  }
+}
+
+function triggerGreed(){
+  if(!skills.greed)return 0;
+  let removed=0,removedValues=[],seen=new Set();
+  for(let x of turnNewTiles){
+    if(seen.has(x.i))continue;
+    let v=board[x.i]||0;
+    if(!x.greedSafe&&x.v>greedRecord&&v>greedRecord){
+      board[x.i]=0;
+      removed++;
+      removedValues.push(v);
+      seen.add(x.i)
+    }
+  }
+  if(removed&&up('greed')){
+    const targets=indices(Boolean);
+    const count=Math.min(removed,targets.length);
+    for(let j=0;j<count;j++){
+      const i=targets.splice(Math.floor(Math.random()*targets.length),1)[0];
+      seen.add(i);board[i]=0;removed++;
+    }
+    seen.forEach(greedyLights);soft(880,.12);
+  }
+  if(removed){
+    greedMultiplier*=Math.pow(1.03,removed);
+    setLog(`強欲！基準値${fmt(greedRecord)}を超えた増加タイルを${removed}個消去、コンボ倍率×${Math.pow(1.03,removed).toFixed(2)}`,`Greed! Removed ${removed} boosted tile${removed===1?'':'s'} above threshold ${fmt(greedRecord)}. Combo ×${Math.pow(1.03,removed).toFixed(2)}`);
+    render()
+  }
+  return removed
+}
+
+function encounterArt(kind,en){
+  const tr=(ja,english)=>en?english:ja;
+  const svg=(label,inside)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 180" role="img" aria-label="${label}" font-family="system-ui,sans-serif" text-anchor="middle" font-weight="900">${inside}</svg>`;
+  const txt=(x,y,t,size=18,color='#fff')=>`<text x="${x}" y="${y}" font-size="${size}" fill="${color}">${t}</text>`;
+  if(kind==='ogre'||kind==='golem'){
+    const rage=kind==='ogre';
+    const sword='<g transform="translate(53 141) rotate(-43)" stroke="#101b30" stroke-width="5" stroke-linejoin="round"><path fill="#ed8f46" d="M0 -8H44V8H0Z"/><path fill="#dceeff" d="M44 -14H146L172 0 146 14H44Z"/><path fill="#88b7e3" stroke="none" d="M47 0H166L145 11H47Z"/><path fill="#ffca44" d="M34 -32H48L54 0 48 32H34L38 0Z"/><circle r="10" fill="#ffce4d"/><circle cx="45" r="8" fill="#f3635c"/></g>';
+    const shield='<g transform="translate(199 92) rotate(10)" stroke="#101b30" stroke-width="5" stroke-linejoin="round"><path d="M0 -68Q25 -51 60 -48Q62 33 0 68Q-62 33 -60 -48Q-25 -51 0 -68Z" fill="#ffd367"/><path d="M0 -51L44 -36Q43 20 0 50Q-43 20 -44 -36Z" fill="#5773dc"/><path d="M0 -48L40 -34Q38 18 0 46Z" fill="#8cafff" stroke="none"/><path d="M0 -30L9 -8 28 -4 9 5 0 27 -9 5 -28 -4 -9 -8Z" fill="white" stroke="none"/></g>';
+    const badge=rage?`<g transform="translate(287 86) rotate(-9)">
+    <path d="M-98 -7L-72 -17 -92 -49 -44 -40 -36 -72 -8 -48 19 -69 30 -42 79 -58 68 -26 101 -16 78 4 98 36 56 32 53 67 15 44 -12 69 -25 44 -67 58 -62 32 -109 44 -78 11Z" fill="#ffcd46" stroke="#210f17" stroke-width="6" stroke-linejoin="round"/>
+    <text y="18" font-size="52" fill="#981e12" stroke="#fff6cb" stroke-width="6" paint-order="stroke">×1.5</text></g>`:
+    `<g transform="translate(306 125) rotate(-8) skewX(-10)"><text font-size="44" stroke="#1e123c" stroke-width="10" fill="#fff6ac" paint-order="stroke">Block!</text></g>`;
+    return svg(rage?tr('剣と攻撃力×1.5','Sword, attack ×1.5'):tr('盾で剣を防ぐ','Shield blocks sword'),sword+(rage?'':shield)+badge)
+  }
+  const box=(x,y,w,h,c,r=12)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`;
+  const square=(v,c='#eee4da')=>box(-34,-34,68,68,c)+txt(0,12,v,33,'#352a24');
+  if(kind==='slime')return svg(tr('空きマスに2が出現しHPが回復','A 2 appears and HP recovers'),
+   `
+   <g transform="translate(200 65)">${box(-34,-34,68,68,'#3b454d')}<g class="sprout">${square(2)}</g></g>
+   
+   ${txt(60,147,'HP',17,'#8ef4be')}${box(84,134,262,14,'#35454c',7)}
+   ${box(84,134,157,14,'#47d895',7)}<rect class="healBar" x="84" y="134" width="160" height="14" rx="7" fill="#6df7b1"/>
+   <rect class="hpSweep" x="84" y="134" width="160" height="14" rx="7" fill="#cdffe3"/><g class="healPlus">${txt(256,128,'+10',21,'#8ef4be')}</g>`);
+  const hunt=kind==='hunter',accent=hunt?'#ffb84d':'#72b7ff';
+  const rays=Array.from({length:40},(_,i)=>`<path transform="rotate(${9*i})" d="M${53+i%4*4} 0L230 -${i%3+2}V${i%3+2}Z" fill="${i%3?accent:'#fff'}"/>`).join('');
+  const from=hunt?64:32;
+  const label=hunt?tr('残り5','5 turns left'):tr('指定時','Marked');
+  const after=hunt?tr('残り0','At zero'):tr('次の一手の後','After moving');
+  return svg(label+' '+from+' → '+after+' 16',
+    '<g transform="translate(308 105)">'+rays.replaceAll('230','73')+'</g>'+
+    txt(92,29,label,18,accent)+txt(308,29,after,18,accent)+
+    '<g transform="translate(92 105)">'+box(-40,-40,80,80,accent,15)+square(from,'#ffac78')+'</g>'+
+    '<path d="M163 99H212V85L238 105 212 125V111H163Z" fill="'+accent+'"/>'+
+    '<g transform="translate(308 105)">'+box(-40,-40,80,80,accent,15)+square(16,'#ffca88')+'</g>');
+}
+const metFoes=new Set();
+function met(type){
+ if(metFoes.has(type))return true;
+ try{return localStorage.getItem('2048rogue.met.'+type)==='1'}catch{return false}
+}
+const journalKey='2048rogue.journal.1';
+let saved=true,playing=false,dirty=false,writeTimer=0,barEnemy=null,barPct=100;
+const journal={counts:{},foes:{},plays:0,kills:0,floor:0,score:0,combo:0,tile:0,atk:0,hit:0};
+try{
+ const data=JSON.parse(localStorage.getItem(journalKey)||'{}');
+ for(const k of Object.keys(journal)){
+   if(k==='counts'||k==='foes'){
+     for(const [id,n] of Object.entries(data[k]||{}))if(Number.isFinite(n)&&n>0)journal[k][id]=n;
+   }else if(Number.isFinite(data[k]))journal[k]=data[k];
+ }
+ for(const e of enemies)if(met(e.type))journal.foes[e.type]=1;
+}catch{saved=false}
+function flushJournal(){
+ if(!dirty)return;
+ try{localStorage.setItem(journalKey,JSON.stringify(journal));dirty=false;saved=true}catch{saved=false}
+}
+window.addEventListener?.('pagehide',flushJournal);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushJournal()});
+function changed(immediate=false){
+ dirty=true;
+ if(immediate)flushJournal();
+ else if(!writeTimer)writeTimer=setTimeout(()=>{writeTimer=0;flushJournal()},350);
+}
+function best(k,n){
+ if(playing&&Number.isFinite(n)&&n>journal[k]){journal[k]=n;changed()}
+}
+function sample(){
+ if(!playing)return;
+ best('floor',floor);best('score',score);best('combo',combo);best('tile',Math.max(...board));best('atk',baseAttack);
+}
+function learnCount(id){
+ if(!playing)return;
+ const k=unlocked.has(id)?'plus.'+id:id;
+ journal.counts[k]=(journal.counts[k]||0)+1;changed(true)
+}
+function noteEnemy(){
+ if(playing&&!journal.foes[enemy.type]){journal.foes[enemy.type]=1;changed(true)}
+}
+function paintHealth(){
+ const pct=Math.min(100,Math.max(0,enemy.hp/enemy.maxHp*100)),trail=$('hpTrail');
+ if(barEnemy!==enemy||pct>barPct){
+   trail.style.transition='none';trail.style.width=pct+'%';void trail.offsetWidth;
+   trail.style.transition='';
+ }else if(pct!==barPct)trail.style.width=pct+'%';
+ $('enemyHp').style.width=pct+'%';barEnemy=enemy;barPct=pct
+}
+const T=(ja,en)=>currentLang==='en'?en:ja;
+const total=n=>Math.round(n).toLocaleString(currentLang==='en'?'en-US':'ja-JP');
+const book=$('archive');
+let page='records',group='card',plus=false,order='default';
+const categories=()=>({card:T('カード','Cards'),repeat:T('使い切り','One-time'),level:T('レベルアップ','Level-up')});
+const types=()=>({records:T('プレイ記録','Records'),skills:T('スキル図鑑','Skills'),foes:T('敵図鑑','Enemies')});
+function entries(kind,enhanced=false){
+ return defs.filter(d=>d[3]===kind).map(d=>({d,enhanced,n:journal.counts[(enhanced?'plus.':'')+d[2]]||0}))
+}
+function statsHTML(){
+ const all=[],bars=[];
+ for(const k of ['card','plus','repeat','level','foes']){
+   const label=k==='foes'?types().foes:k==='plus'?T('強化カード','Enhanced'):categories()[k];
+   const rows=k==='foes'?enemies.map(e=>({n:journal.foes[e.type]})):entries(k==='plus'?'card':k,k==='plus');
+   if(k!=='foes')all.push(...rows);
+   const count=rows.filter(r=>r.n).length;
+   bars.push('<div class="progressLine"><span>'+label+'</span><progress value="'+count+'" max="'+rows.length+'"></progress><b>'+count+' / '+rows.length+'</b></div>')
+ }
+ const top=all.filter(r=>r.n).sort((a,b)=>b.n-a.n).slice(0,5);
+ const labels={floor:T('最高到達階','Best floor'),score:T('ハイスコア','High score'),combo:T('最大コンボ','Best combo'),tile:T('最大タイル','Highest tile'),atk:T('最大基礎攻撃力','Peak base ATK'),hit:T('最大与ダメージ（1撃）','Strongest hit'),kills:T('累計撃破数','Enemies defeated'),plays:T('累計プレイ回数','Runs started')};
+ return '<div class="metrics">'+Object.entries(labels).map(([k,l])=>'<div><span>'+l+'</span><b>'+total(journal[k])+'</b></div>').join('')+'</div><div class="summaryGrid"><section><h3>'+T('収集状況','Collection')+'</h3>'+bars.join('')+'</section><section><h3>'+T('習得回数 TOP 5','Most learned · Top 5')+'</h3>'+
+ (top.map((r,i)=>'<div class="rank"><b>0'+(i+1)+'</b><span>'+skillName(r.d[0])+(r.enhanced?' · '+T('強化','Enhanced'):'')+'</span><strong>'+total(r.n)+T('回','×')+'</strong></div>').join('')||'<p>'+T('スキルを習得すると、ここに表示されます。','Learn a skill to start your ranking.')+'</p>')+'</section></div>'
+}
+function skillHTML(){
+ const enhanced=group==='card'&&plus,rows=entries(group,enhanced);
+ if(order!=='default')rows.sort((a,b)=>order==='high'?b.n-a.n:a.n-b.n);
+ const sub=Object.entries(categories()).map(([k,l])=>'<button data-group="'+k+'" aria-pressed="'+(group===k)+'">'+l+'</button>').join('');
+ let html='<div class="bookRow"><div class="bookTabs">'+sub+'</div>';
+ if(group==='card')html+='<button id="mode46" aria-pressed="'+enhanced+'" data-mode="switch">'+(enhanced?T('通常に切替','Show normal'):T('強化に切替','Show enhanced'))+' ⇄</button>';
+ html+='</div><div class="bookRow"><strong>'+(enhanced?T('強化カード','Enhanced cards'):categories()[group])+'　'+rows.filter(r=>r.n).length+' / '+rows.length+'</strong><select id="sort46" aria-label="'+T('並び順','Sort')+'">'+
+ Object.entries({default:T('標準順','Default'),high:T('習得回数が多い順','Most learned'),low:T('習得回数が少ない順','Least learned')}).map(([k,l])=>'<option value="'+k+'" '+(order===k?'selected':'')+'>'+l+'</option>').join('')+'</select></div>';
+ const ix=currentLang==='en'?1:0;
+ return html+'<div class="bookGrid">'+rows.map(({d,n})=>{
+   const u=upgrades[d[2]],name=skillName(d[0]);
+   return '<article class="'+(enhanced?'plus':group)+(n?'':' missing')+'"><header><b>'+name+'</b><span>'+total(n)+T('回','×')+'</span></header><p>'+(enhanced?u[ix+2]:skillDesc(d[0]))+'</p>'+(enhanced?'<i>「'+(n?u[ix]:'？？？')+'」</i>':'')+'</article>'
+ }).join('')+'</div>'
+}
+function foeHTML(){
+ return '<div class="bookGrid">'+enemies.map((e,i)=>{
+   if(!journal.foes[e.type])return '<article class="locked"><b>？？？</b><p>'+T('未遭遇','Not encountered')+'</p></article>';
+   const [color,rule,demo,tip]=enemyInfo(e.type);
+   return '<article style="--edge:'+color+'"><header><b>'+enemyDisplayName(e.name)+'</b><span>FLOOR '+(i*10||1)+'</span></header><div class="foeArt">'+demo+'</div><p>'+rule+'</p><p class="advice">'+tip+'</p></article>'
+ }).join('')+'</div>'
+}
+function bookLabels(){
+ for(const id of ['bookStart','bookEnd','archiveTitle'])$(id).textContent=T('実績・図鑑','Records & Collection');
+ $('closeBook').textContent=T('戻る','Back');
+ $('bookLang').textContent=T('English','日本語');
+ if(book.open)drawBook(false)
+}
+function drawBook(reset=true){
+ const scroll=$('bookScroll'),y=scroll.scrollTop;
+ $('bookNav').innerHTML=Object.entries(types()).map(([k,l])=>'<button data-page="'+k+'" aria-pressed="'+(k===page)+'">'+l+'</button>').join('');
+ scroll.innerHTML=(page==='records'?statsHTML():page==='skills'?skillHTML():foeHTML())+
+ '<p class="bookNote">'+(saved?T('習得回数はこのブラウザでの本編プレイを集計します。通常と強化は別集計です。','Counts track runs in this browser. Normal and enhanced skills are counted separately.'):T('保存機能が使えないため、記録はこのページを閉じるまで有効です。','Storage unavailable. Records last only until this page closes.'))+'</p>';
+ scroll.scrollTop=reset?0:y
+}
+function openBook(){
+ flushJournal();
+ page='records';group='card';plus=false;order='default';bookLabels();drawBook();book.showModal()
+}
+$('bookStart').onclick=$('bookEnd').onclick=openBook;
+$('closeBook').onclick=()=>book.close();
+$('bookLang').onclick=()=>setLanguage(T('en','ja'));
+book.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const d=b.dataset;
+ if(d.page)page=d.page;
+ else if(d.group)group=d.group;
+ else if(d.mode)plus=!plus;
+ else return;
+ drawBook();
+ book.querySelector(d.page?'[data-page="'+page+'"]':d.group?'[data-group="'+group+'"]':'#mode46')?.focus({preventScroll:true})
+});
+book.addEventListener('change',e=>{if(e.target.id==='sort46'){order=e.target.value;drawBook();$('sort46').focus()}});
+
+function enterBattle(){
+ offers=null;
+ spread();
+ if(!canMoves()&&!rescue()){$('upgrade').style.display='none';render();gameOver();return}
+ $('upgrade').style.display='none';
+ render();
+ noteEnemy();
+ if(enemy.type!=='goblin'&&!met(enemy.type)){showEncounter();return}
+ resumeBattle();
+}
+function resumeBattle(){
+ if(freezeStarted&&deadline)deadline+=Date.now()-freezeStarted;
+ freezeStarted=0;frozenRemaining=0;canMove=true;prime();
+ if(combo)startTimer()
+}
+function reducedTile(v,divisor){
+ const result=Math.floor(v/divisor);
+ return result>minSpawnValue&&result>=(skills.extraction?8:2)?result:0;
+}
+function enemyInfo(type){
+  const en=currentLang==='en',L=(ja,eng)=>en?eng:ja;
+  const examples={
+    goblin:['#9ce2ac',L('特殊能力はなく、毎ターン通常攻撃を行います。','Uses a normal attack each turn. No special ability.'),L('数字を合体させて攻撃しましょう。','Merge tiles to attack.')],
+    slime:['#83e5a7',L('3ターンごとに最大HPの1%を回復し、空きマスに最小タイルをコピーします。','Every 3 turns, it heals 1% of max HP and copies the smallest tile into an empty square.'),
+
+      L('増えたタイルを合体させて反撃しましょう。','Merge the new pair to strike back.')],
+    ogre:['#ff927e',L('毎ターン、同じ階の通常攻撃力の1.5倍で攻撃します。','Every turn, the Ogre attacks with 1.5× normal ATK for this floor.'),
+
+      L('一撃が重いので、残りHPに気をつけましょう。','Each hit hurts. Keep an eye on your HP.')],
+    golem:['#bdb3ff',L('1コンボではダメージをすべて防ぎます。コンボが続くほど防御が弱まります。','It blocks the first hit. Each additional combo reduces its protection.'),
+
+      L('合体を続けて防御を突破しましょう。','Chain merges to break through.')],
+    hunter:['#ffb84d',L('最大タイルのマスを狙います。5ターン後、残り0でそのマスにある数字を4分の1にします。','It marks the square of the largest tile. After 5 turns, at zero, it quarters the value on that square.'),
+
+      L('オレンジの枠が標的です。別の数字に入れ替えても当たります。枠を空にすれば回避できます。','The orange square stays targeted even if the tile changes. Leave it empty to dodge.')],
+    mage:['#72b7ff',L('2ターンごとにマスを指定し、次の移動後にそのマスの数字を半分にします。','Every 2 turns, the Mage marks a square. After your next move, it halves the value there.'),
+
+      L('次の一手で青い枠を空けましょう。','Clear the blue square on your next move.')]
+  };
+  const [color,rule,tip]=examples[type];
+  const demo=type==='goblin'?'':encounterArt(type,en);
+  return [color,rule,demo,tip+(['mage','hunter'].includes(type)?L(' 減少後の値が出現下限を下回ると、タイルは消滅します。',' Tiles below the minimum spawn value disappear.'):'')];
+}
+function showEncounter(){
+  canMove=false;
+  const L=T,[color,rule,demo,tip]=enemyInfo(enemy.type);
+  $('debut').style.setProperty('--ink',color);
+  $('foeFloor').textContent='FLOOR '+floor+'  /  '+L('新しい敵','NEW ENEMY');
+  $('foeTitle').textContent=enemyDisplayName(enemy.name);
+  $('foeRule').textContent=rule;
+  $('foeDemo').className='demo '+enemy.type;
+  $('foeDemo').innerHTML=demo;
+  $('foeTip').textContent=tip;
+  $('foeNext').textContent=L('戦闘開始','Start battle');
+  $('foeNext').onclick=()=>{
+    metFoes.add(enemy.type);
+    try{localStorage.setItem('2048rogue.met.'+enemy.type,'1')}catch{}
+    $('debut').style.display='none';resumeBattle()
+  };
+  $('debut').style.display='flex';
+  $('foeNext').focus({preventScroll:true});
+}
+function spawnEnemy(){
+  let {foe:t,debut}=encounter(floor),
+      hp=floor===1?1000:Math.round(enemy.maxHp*(floor>100?floor/50:1.4)),
+      atk=3;
+
+  if(skills.backwater)playerHp=up('backwater')?Math.max(1,maxHp/10):maxHp/2;
+
+  for(let f=2;f<=floor;f++){
+    if(f<=100){
+      if(f%10===1)atk=Math.round(atk*1.5);
+      if(f%50===0)atk*=f/5;
+      else atk+=1
+    }else{
+      atk*=1.2;
+      if(f%10===0)atk*=1.7;
+    }
+  }
+
+  if(t.type==='ogre')atk*=1.5;
+  enemy={name:t.name,hp,maxHp:hp,atk,type:t.type,debut};
+
+  if(skills.reaper)enemy.atk*=Math.pow(2,level('reaper'));
+
+  enemyTurn=0;
+
+}
+
+function fmt(n){
+  n=Math.max(0,Math.round(n));
+  if(n<=8192)return String(n);
+  // Large-number units: K, M, G, T, P, E, Z, Y
+  const units=[
+    ['Y',1e24],['Z',1e21],['E',1e18],['P',1e15],
+    ['T',1e12],['G',1e9],['M',1e6],['K',1e3]
+  ];
+  for(const [u,v] of units){
+    if(n>=v)return Math.floor(n/v)+u;
+  }
+  return String(n);
+}
+
+function fmtDamage(n){return Math.max(0,Math.round(n)).toLocaleString('en-US')}
+
+function queueTileEffect(indices,type){
+  indices.filter(i=>i>=0&&i<board.length).forEach(i=>pendingTileEffects.push({i,type}));
+}
+
+function queueBoardDiff(before,after){
+  for(let i=0;i<16;i++){
+    let b=before[i]||0,a=after[i]||0;
+    if(b===a)continue;
+    if(b===0&&a>0)queueTileEffect([i],'up');
+    else if(a>b)queueTileEffect([i],'up');
+    else if(a<b)queueTileEffect([i],'down');
+  }
+}
+
+function render(){
+  sample();
+  let b=$('board');
+  b.innerHTML='';
+  let effects=pendingTileEffects.splice(0);
+  board.forEach((v,i)=>{
+    let d=document.createElement('div');
+    let fx=effects.filter(e=>e.i===i);
+    d.className='tile '+(v?'t'+v:'')+(i===mageTarget?' mageTarget':'')+(i===hunterTarget?' hunterTarget':'');
+    if(fx.length){
+      let types=[...new Set(fx.map(e=>e.type))];
+      if(types.includes('up'))d.classList.add('tileFxUp');
+      if(types.includes('down'))d.classList.add('tileFxDown');
+      if(types.includes('hunter'))d.classList.add('tileFxHunter');
+      if(types.includes('mage'))d.classList.add('tileFxMage');
+      if(types.includes('lust'))d.classList.add('tileFxLust');
+      if(types.includes('devil'))d.classList.add('tileFxDevil');
+    }
+    d.textContent=v?fmt(v):'';
+    if(fx.some(e=>e.type==='zero')){
+      d.classList.add('hunterZero');
+      const zero=document.createElement('span');zero.className='hunterTimer';zero.textContent='0';d.appendChild(zero);
+    }
+    if(i===hunterTarget&&hunterTarget>=0){
+      let turns=Math.max(1,6-(enemyTurn%6));
+      let badge=document.createElement('span');
+      badge.className='hunterTimer';
+      badge.textContent=String(turns);
+      d.appendChild(badge);
+    }
+    b.appendChild(d)
+  });
+
+  $('floor').textContent=floor;
+  $('atk').textContent=fmt(baseAttack);
+  $('score').textContent=fmt(score);
+  $('enemyName').textContent=enemyDisplayName(enemy.name);
+  $('enemyText').textContent=`${fmt(enemy.hp)} / ${fmt(enemy.maxHp)}`;
+  paintHealth();
+  $('playerHp').textContent=`${fmt(playerHp)} / ${fmt(maxHp)}`;
+  $('playerHpFill').style.width=Math.max(0,playerHp/maxHp*100)+'%';
+  updateComboDisplay();
+  renderSkills();
+  refreshTimer();
+}
+
+function renderSkills(){
+  let box=$('skillList');
+  box.innerHTML='';
+  let arr=defs.filter(x=>owned(x[2]));
+  if(!arr.length){
+    box.innerHTML=`<span style="color:#777;font-size:11px">${currentLang==='en'?LANG.ui.none:'なし'}</span>`;
+    return
+  }
+  arr.forEach(x=>{
+    let d=document.createElement('span');
+    d.className='badge '+(x[3]==='level'?'blue':x[3]==='repeat'?'green':'gold');
+    d.textContent=skillName(x[0])+(x[3]==='level'?` Lv${level(x[2])}`:'');
+    d.title=skillDesc(x[0]);
+    if(up(x[2])){
+      d.classList.add('enhanced');
+      const data=upgrades[x[2]];d.title=data[currentLang==='en'?3:2]+' 「'+data[currentLang==='en'?1:0]+'」';
+    }
+    box.appendChild(d)
+  })
+}
+
+function timeLimit(){
+  let t=1900+skills.comboTime*300-Math.max(0,combo-1)*240-(up('dependence')?5:skills.dependence*10)-skills.gambler*30;
+  if(skills.magician)t*=.4;
+  t+=embryoTimeBonus;
+  return Math.max(0.01,t)
+}
+
+function mult(){
+  let comboGain=angerComboMode?.03:(.08+skills.comboUp*.03);
+  let m=(1+Math.max(0,combo-1)*comboGain+heroBonus)*greedMultiplier;
+  if(skills.magician)m*=2;
+  return m
+}
+
+function updateComboDisplay(){
+  syncFx();
+  $('combo').textContent=combo;
+  $('mult').textContent='×'+mult().toFixed(2)
+}
+
+function refreshTimer(){
+  let r=0;
+
+  if(combo){
+    if(paused&&freezeStarted){
+      r=frozenRemaining;
+    }else if(!canMove&&freezeStarted){
+      r=frozenRemaining;
+    }else if(deadline){
+      r=Math.max(0,deadline-Date.now());
+    }
+  }
+
+  $('timer').textContent=combo&&deadline?(r/1000).toFixed(1)+'s':'-';
+  $('comboFill').style.width=combo?Math.max(0,r/timeLimit()*100)+'%':'0%'
+}
+
+function startTimer(){
+  clearInterval(timerId);
+
+  if(!combo){
+    refreshTimer();
+    return
+  }
+
+  timerId=setInterval(()=>{
+    if(paused||!canMove){
+      refreshTimer();
+      return
+    }
+
+    if(!deadline){
+      deadline=Date.now()+timeLimit()
+    }
+
+    if(Date.now()>=deadline){
+      let oldCombo=combo;
+      combo=Math.max(0,combo-1);
+
+      if(combo){
+        deadline=Date.now()+timeLimit()
+      }else{
+        deadline=0
+      }
+
+      if(combo!==oldCombo){
+        updateComboDisplay();
+        if(combo)comboVisual(combo)
+      }
+
+      if(!combo){
+        clearInterval(timerId);
+        timerId=null
+      }
+    }
+
+    refreshTimer()
+  },50)
+}
+
+
+// Map the source indices produced by slide to board coordinates.
+function collectTravel(paths,indices,result){
+  for(const {from,to} of result.travel)paths.push([indices[from],indices[to]]);
+}
+function showTravel(grid,paths,previous){
+  if(!grid || !grid.animate || matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const tiles=Array.from(grid.children).slice(0,16);
+  if(tiles.length!==16)return;
+  const positions=tiles.map(t=>[t.offsetLeft,t.offsetTop,t.offsetWidth,t.offsetHeight]);
+  const groups=Array.from({length:16},()=>[]);
+  for(const [from,to] of paths)groups[to].push(from);
+  const timing={duration:78,easing:'cubic-bezier(.18,.7,.32,1)'};
+  groups.forEach((sources,to)=>{
+    const tile=tiles[to];
+    if(!sources.length){
+      if(tile.textContent)tile.animate([{opacity:.25},{opacity:1}],{duration:80});
+      return;
+    }
+    const [x,y,w,h]=positions[to];
+    if(sources.length===1){
+      const from=sources[0];
+      if(from===to||!tile.textContent)return;
+      const [a,b]=positions[from];
+      tile.animate([{translate:(a-x)+'px '+(b-y)+'px',zIndex:1},{translate:'0px 0px',zIndex:1}],timing);
+      return;
+    }
+    // Only temporary faces move. The logical board is already ready for input.
+    for(const from of sources){
+      const [a,b]=positions[from];
+      const face=document.createElement('div');
+      face.className='tile t'+previous[from];
+      face.textContent=fmt(previous[from]);
+      face.setAttribute('aria-hidden','true');
+      Object.assign(face.style,{position:'absolute',left:x+'px',top:y+'px',width:w+'px',height:h+'px',pointerEvents:'none',zIndex:2});
+      grid.append(face);
+      const fx=face.animate([{translate:(a-x)+'px '+(b-y)+'px',opacity:1},{translate:'0px 0px',opacity:1,offset:.8},{translate:'0px 0px',opacity:0}],{...timing,easing:'ease-out',fill:'forwards'});
+      fx.onfinish=fx.oncancel=()=>face.remove();
+    }
+    tile.animate([{opacity:0,scale:'.96'},{opacity:0,scale:'.96',offset:.48},{opacity:1,scale:'1.045',offset:.72},{opacity:1,scale:'1'}],{duration:112});
+  });
+}
+function slide(a,rev){
+  const travel=[],index=i=>rev?3-i:i;
+  const occupied=a.map((v,i)=>index(i)).filter(i=>a[i]);
+  let x=rev?[...a].reverse():[...a],c=x.filter(Boolean),r=[],g=[],m=[];
+  for(let i=0;i<c.length;i++){
+    const to=index(r.length);
+    travel.push({from:occupied[i],to});
+    if(i+1<c.length&&c[i]===c[i+1]){
+      travel.push({from:occupied[i+1],to});
+      r.push(c[i]*2);
+      g.push(c[i]*2);
+      m.push(r.length-1);
+      i++
+    }else r.push(c[i])
+  }
+  while(r.length<4)r.push(0);
+  if(rev)m=m.map(i=>3-i);
+  return {v:rev?r.reverse():r,g,m,travel}
+}
+
+function ensureAudio(){
+  try{
+    if(!audioCtx||audioCtx.state==='closed'){
+      let C=window.AudioContext||window.webkitAudioContext;
+      if(!C)return null;
+      audioCtx=new C()
+    }
+    if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
+    return audioCtx
+  }catch(e){return null}
+}
+
+function unlockAudio(){
+  let a=ensureAudio();
+  if(a&&a.state==='suspended')a.resume().catch(()=>{});
+  if(a){
+    try{
+      let g=a.createGain();
+      g.gain.value=0;
+      g.connect(a.destination);
+      let o=a.createOscillator();
+      o.frequency.value=1;
+      o.connect(g);
+      o.start();
+      o.stop(a.currentTime+.01)
+    }catch(e){}
+  }
+}
+
+function tone(freq,dur=.08,type='sine',gain=.035){
+  let a=ensureAudio();
+  if(!a)return;
+  if(a.state==='suspended'){
+    a.resume().then(()=>tone(freq,dur,type,gain)).catch(()=>{});
+    return
+  }
+  try{
+    let o=a.createOscillator(),g=a.createGain(),now=a.currentTime;
+    o.type=type;
+    o.frequency.setValueAtTime(freq,now);
+    g.gain.setValueAtTime(gain,now);
+    g.gain.exponentialRampToValueAtTime(.001,now+dur);
+    o.connect(g);
+    g.connect(a.destination);
+    o.start(now);
+    o.stop(now+dur)
+  }catch(e){}
+}
+
+function playComboSound(c){
+  let a=ensureAudio();
+  if(!a)return;
+  if(c>=20){
+    let seq=[523,659,784,1047,1319];
+    seq.forEach((f,i)=>setTimeout(()=>tone(f,.11,i%2?'sine':'triangle',.042),i*65));
+    setTimeout(()=>tone(1568,.18,'sine',.032),330);
+    return
+  }
+  let n=Math.max(1,Math.min(20,c)),f1=280+(n-1)*24,f2=f1+95,f3=f2+115;
+  tone(f1,.075,'triangle',.042);
+  setTimeout(()=>tone(f2,.085,'sine',.032),48);
+  if(n>=4)setTimeout(()=>tone(f3,.10,'triangle',.028),96)
+}
+
+function playHitSound(){ensureAudio();tone(150,.08,'sawtooth',.04);setTimeout(()=>tone(90,.12,'square',.025),35)}
+
+function playGamblerBadSound(level){
+  let a=ensureAudio();
+  if(!a)return;
+  if(level===0.1){
+    tone(180,.11,'sawtooth',.035);
+    setTimeout(()=>tone(105,.18,'square',.03),75);
+  }else{
+    tone(310,.10,'triangle',.028);
+    setTimeout(()=>tone(220,.15,'sine',.025),70);
+  }
+}
+
+function playGamblerJackpotSound(){
+  let a=ensureAudio();
+  if(!a)return;
+  const seq=[523,659,784,1047,1319];
+  seq.forEach((f,i)=>setTimeout(()=>tone(f,.12,i===4?'sine':'triangle',.035),i*60));
+  setTimeout(()=>tone(1568,.22,'sine',.045),300);
+}
+
+function gamblerFlash(kind){
+  let el=document.createElement('div');
+  el.className='gamblerFlash '+(kind==='gold'?'gamblerFlashGold':kind==='dark'?'gamblerFlashDark':'gamblerFlashWhite');
+  document.body.appendChild(el); requestAnimationFrame(()=>el.classList.add('show'));
+  setTimeout(()=>el.classList.remove('show'),170); setTimeout(()=>el.remove(),360);
+}
+
+function gamblerJackpotVisual(){
+  let fx=document.createElement('div'); fx.className='gamblerJackpotFX'; document.body.appendChild(fx);
+  for(let i=0;i<28;i++){let p=document.createElement('div');p.className='gamblerParticle';p.style.setProperty('--angle',(i*(360/28)+(Math.random()*10-5))+'deg');p.style.setProperty('--distance',(-120-Math.random()*230)+'px');p.style.animationDelay=(Math.random()*.10)+'s';fx.appendChild(p)}
+  setTimeout(()=>fx.remove(),900);
+}
+function playEnemyDefeatSound(){
+  let a=ensureAudio();
+  if(!a)return;
+  tone(220,.10,'sawtooth',.025);
+  setTimeout(()=>tone(330,.10,'triangle',.035),55);
+  setTimeout(()=>tone(440,.12,'triangle',.042),115);
+  setTimeout(()=>tone(660,.15,'sine',.048),185);
+  setTimeout(()=>tone(880,.20,'sine',.052),260);
+  setTimeout(()=>tone(1320,.28,'triangle',.035),345);
+  setTimeout(()=>tone(1760,.20,'sine',.022),430);
+}
+function playPlayerHitSound(){ensureAudio();tone(100,.12,'sawtooth',.045);setTimeout(()=>tone(65,.15,'square',.03),50)}
+
+function comboVisual(c){
+  let p=document.querySelector('.comboBar');
+  if(!p)return;
+  p.classList.remove('comboBarShake');
+  void p.offsetWidth;
+  p.classList.add('comboBarShake')
+}
+
+function bubble(n,type='enemy',explosive=false){
+  let p=type==='player'?$('playerDamageStage'):$('damageStage'),d=document.createElement('div');
+  d.className='dmg '+(type==='player'?'pdmg':'');
+  d.textContent='-'+fmtDamage(n);
+  if(explosive)d.classList.add('blast');
+  p.appendChild(d);
+  setTimeout(()=>d.remove(),1100)
+}
+
+function shake(){
+  let p=document.querySelector('.wrap');
+  if(!p)return;
+  p.classList.remove('shake');
+  void p.offsetWidth;
+  p.classList.add('shake');
+  setTimeout(()=>p.classList.remove('shake'),240)
+}
+
+function enemyDefeatVisual(){
+  let p=document.querySelector('.enemy');
+  if(p){
+    p.classList.remove('enemyDefeatFlash');
+    void p.offsetWidth;
+    p.classList.add('enemyDefeatFlash');
+    setTimeout(()=>p.classList.remove('enemyDefeatFlash'),700);
+  }
+
+  let shell=document.querySelector('.boardShell');
+  if(shell){
+    shell.classList.remove('enemyDefeatBoardFlash');
+    void shell.offsetWidth;
+    shell.classList.add('enemyDefeatBoardFlash');
+
+    for(let i=0;i<18;i++){
+      let q=document.createElement('span');
+      q.className='defeatParticle';
+      q.style.setProperty('--angle',`${i*20 + Math.random()*10}deg`);
+      q.style.setProperty('--distance',`${90 + Math.random()*130}px`);
+      q.style.animationDelay=`${Math.random()*70}ms`;
+      shell.appendChild(q);
+      setTimeout(()=>q.remove(),850);
+    }
+
+    setTimeout(()=>shell.classList.remove('enemyDefeatBoardFlash'),800);
+  }
+
+  shake()
+}
+
+function move(dir){
+  if(!canMove||paused)return;
+  ensureAudio();
+
+  let before=board.slice(),g=[],paths=[];
+  function paintMove(){render();showTravel($('board'),paths,before)}
+  turnNewTiles=[];
+
+  for(let l=0;l<4;l++){
+    let idx=[];
+    for(let k=0;k<4;k++)idx.push((dir==='left'||dir==='right')?l*4+k:k*4+l);
+    let r=slide(idx.map(i=>board[i]),dir==='right'||dir==='down');
+    collectTravel(paths,idx,r);
+    idx.forEach((i,k)=>board[i]=r.v[k]);
+    r.m.forEach(k=>{if(r.v[k])turnNewTiles.push({i:idx[k],v:r.v[k]})});
+    g.push(...r.g)
+  }
+
+  if(board.every((v,i)=>v===before[i]))return;
+  const merges=turnNewTiles.slice();
+  best('tile',Math.max(...board));
+  crown(g,Math.max(...before));
+  if(up('hunger'))autoPair();
+  recordRaised(before);
+
+  if(mageTarget>=0){
+    let i=mageTarget;
+    if(board[i]!==0){
+      let next=reducedTile(board[i],2);
+      if(next){
+        board[i]=next;
+        queueTileEffect([i],'down'); queueTileEffect([i],'mage');
+        setLog('魔術師が指定したマスを半分にした！','The Mage halved the selected tile!')
+      }else{
+        board[i]=0;queueTileEffect([i],'mage');
+        setLog('魔術師の攻撃でタイルが消滅！','The Mage destroyed the tile!')
+      }
+      mageTarget=-1
+    }else mageTarget=-1
+  }
+
+  previousMax=Math.max(...before);
+
+  if(skills.chaos)removeRandom();
+
+  if(g.length){
+    if(skills.embryo)embryoTimeBonus+=50;
+    combo+=skills.embryo?g.length:1;
+    deadline=Date.now()+timeLimit();
+    frozenRemaining=0;
+    startTimer();
+    comboVisual(combo);
+
+    if(skills.dependence&&combo>=2){baseAttack+=6;if(up('dependence'))baseAttack*=1.01}
+    if(up('embryo')){
+      playerHp=Math.min(maxHp,playerHp+combo*mult());
+      merges.forEach(t=>ascend(t.i,t.v))
+    }
+    processEmperor();
+
+    let sum=board.reduce((a,v)=>a+v,0),
+        h=skills.hunger?board.filter(v=>v===0).length*.25:1,
+        damage=Math.floor(baseAttack*sum*mult()*h);
+
+    if(enemy.type==='golem'){
+      let cut=Math.min(1,1.2/Math.max(1,combo));
+      damage=Math.floor(damage*(1-cut))
+    }
+
+    const explosive=skills.overreaction&&g.some(v=>v>=previousMax);
+    if(explosive)damage*=up('overreaction')?10:3;
+    if(skills.mummy)damage*=up('mummy')?4:2;
+    if(skills.berserker&&playerHp<=maxHp*.75)damage*=up('berserker')?4:2;
+    if(up('colored'))damage*=10;
+    if(up('accumulation'))damage*=1+charge;
+    charge=0;
+    if(armed)damage*=1.5;
+    if(skills.backwater)damage*=maxHp/Math.max(1,playerHp)/2;
+
+    let gamblerMultiplier=1;
+    if(skills.gambler){
+      // Five fixed multipliers. The distribution shifts from low to high as Combo rises.
+      const gamblerPoints=[
+        [0,  [45,30,15, 8, 2]],
+        [5,  [38,26,15,12, 9]],
+        [10, [31,23,15,15,16]],
+        [15, [24,19,15,19,23]],
+        [20, [17,15,15,23,30]],
+        [25, [10,11,15,26,38]],
+        [30, [ 3, 7,15,30,45]]
+      ];
+      const c=Math.min(30,Math.max(0,combo));
+      let lo=gamblerPoints[0],hi=gamblerPoints[gamblerPoints.length-1];
+      for(let i=0;i<gamblerPoints.length-1;i++){
+        if(c>=gamblerPoints[i][0]&&c<=gamblerPoints[i+1][0]){lo=gamblerPoints[i];hi=gamblerPoints[i+1];break}
+      }
+      const span=hi[0]-lo[0], t=span?(c-lo[0])/span:0;
+      const weights=lo[1].map((v,i)=>v+(hi[1][i]-v)*t);
+      const roll=Math.random()*100;
+      let acc=0;
+      const values=[.1,.5,1,2,3];
+      for(let i=0;i<values.length;i++){
+        acc+=weights[i];
+        if(roll<acc){gamblerMultiplier=values[i];break}
+      }
+      damage*=up('gambler')?Math.round(gamblerMultiplier**2*100)/100:gamblerMultiplier;
+    }
+    damage=Math.max(0,Math.round(damage));
+
+    let attacks=up('chainCannon')?g.length*2:g.length+(skills.chainCannon&&g.length>=3?1:0)+(skills.chainCannon&&g.length>=5?1:0);
+
+    for(let i=0;i<attacks;i++){
+      best('hit',damage);enemy.hp-=damage;
+      score+=damage;
+      if(enemy.hp<=0)break
+    }
+
+    bubble(damage,'enemy',explosive&&up('overreaction'));
+    if(damage>0&&up('blessing'))curseFlash();
+    if(skills.gambler){
+      if(gamblerMultiplier===0.1){
+        gamblerFlash('dark');
+                playGamblerBadSound(0.1);
+      }else if(gamblerMultiplier===0.5){
+                playGamblerBadSound(0.5);
+      }else{
+        playComboSound(combo);
+        if(gamblerMultiplier===2){
+          gamblerFlash('white');
+                  }else if(gamblerMultiplier===3){
+          gamblerJackpotVisual();
+                    playGamblerJackpotSound();
+        }
+      }
+    }else{
+      playComboSound(combo);
+    }
+    if(up('mummy')){noise(.13,680,.035);soft(88,.15)}else playHitSound();
+    if(up('colored'))soft(1320,.15);
+    if(armed){noise(.12,1850,.045);soft(85,.09)}
+    if(up('chainCannon'))setTimeout(()=>soft(135,.09),60);
+    if(explosive&&up('overreaction'))noise(.18,460,.04);
+    triggerGreed();
+    setLog(`合体攻撃！ ${fmtDamage(damage)}ダメージ ×${attacks}回 / ${combo}コンボ`,`Merge attack! ${fmtDamage(damage)} damage ×${attacks} attacks / ${combo} Combo`)
+  }else{
+    if(skills.accumulation)baseAttack*=1.01;
+    if(up('accumulation')&&++charge<=5)whoosh(charge);
+    setLog('スライド！','Slide!')
+  }
+
+  if(!skills.mummy){
+    addRandom()
+  }else if(g.length){
+    for(let z=0;z<g.length;z++)addMummyMergeTile()
+  }else if(!canMerge()){
+    spawnMummyMinTile()
+  }
+
+  processEmperor();
+
+  if(!g.length)triggerGreed();
+
+  if(ensureBoardNotEmpty()){
+    processEmperor();
+    setLog('盤面が空になったため、通常の出現ルールで数字を配置！','The board was cleared, so tiles were spawned using the normal rules!')
+  }
+
+  if(!board.every(v=>v===0)&&!canMoves()&&!rescue()){
+    paintMove();
+    gameOver();
+    return
+  }
+
+  if(up('hero'))baseAttack*=1.01;
+  if(up('blessing')){
+    baseAttack*=1.06;
+    hurt(Math.ceil(maxHp*.04),false);
+    if(enemy.hp>0){const drain=Math.ceil(enemy.maxHp*.02);best('hit',drain);enemy.hp-=drain;curseFlash()}
+    if(playerHp<=0){paintMove();gameOver();return}
+  }
+  if(up('hero'))heroBonus+=.01;
+  if(enemy.hp<=0){
+    canMove=false;
+    if(combo&&deadline&&!freezeStarted){freezeStarted=Date.now();frozenRemaining=Math.max(0,deadline-Date.now())};
+    paintMove();
+    playEnemyDefeatSound();
+    enemyDefeatVisual();
+    setTimeout(()=>win(),420);
+    return
+  }
+
+  enemyAttack();
+
+  if(skills.hero&&!up('hero'))heroBonus+=.01;
+
+  if(playerHp>0&&skills.blessing&&!up('blessing')){
+    baseAttack*=1.06;
+    hurt(Math.max(1,Math.ceil(maxHp*0.02)),false);
+  }
+
+  if(isDead()&&!rescue())gameOver();else if(canMove)prime();
+  paintMove()
+}
+
+function enemyAttack(){
+  let beforeEnemyAttack=board.slice();
+  enemyTurn++;
+  let action='';
+
+  if(enemy.type==='slime'&&enemyTurn%3===0){
+    let heal=Math.max(1,Math.floor(enemy.maxHp*.01));
+    enemy.hp=Math.min(enemy.maxHp,enemy.hp+heal);
+    let e=board.map((v,i)=>v?-1:i).filter(i=>i>=0);
+
+    if(e.length){
+      let splitValue=Math.min(...board.filter(Boolean));
+      if(splitValue>minSpawnValue){
+        let i=e[Math.floor(Math.random()*e.length)];
+        const oldMax=Math.max(...board);board[i]=splitValue;crown([splitValue],oldMax);
+        turnNewTiles.push({i,v:splitValue})
+      }
+      action=currentLang==='en'?`The Slime split! HP +${fmt(heal)}`:`スライムが分裂！HP+${fmt(heal)}`
+    }
+  }
+
+
+  let d=Math.max(1,Math.round(enemy.atk*(0.8+Math.random()*0.2)));
+
+
+  if(enemy.type==='mage'&&enemyTurn%2===0){
+    let ids=board.map((v,i)=>v?i:-1).filter(i=>i>=0),vals=board.filter(Boolean);
+    if(ids.length&&vals.length>1){
+      mageTarget=ids[Math.floor(Math.random()*ids.length)];
+      action=currentLang==='en'?'The Mage selected a tile to halve!':'魔術師が半分にするマスを指定した！'
+    }
+  }
+
+  if(enemy.type==='hunter'&&enemyTurn%6===1){
+    let vals=board.filter(Boolean);
+    if(vals.length){
+      hunterTarget=board.indexOf(Math.max(...vals));
+      action=currentLang==='en'?'The Hunter is taking aim!':'ハンターが狙いを定めた！'
+    }
+  }
+
+  if(enemy.type==='hunter'&&enemyTurn%6===0){
+    let i=hunterTarget;
+    if(i>=0)queueTileEffect([i],"zero");
+    if(i>=0&&board[i]>0){
+      let mx=board[i],next=reducedTile(mx,4);
+      if(next){
+        board[i]=next;
+        queueTileEffect([i],'down'); queueTileEffect([i],'hunter');
+        action=currentLang==='en'?`Hunter · 0 · ${mx} → ${next}`:`ハンター 残り0！ ${mx} → ${next}`
+      }else{
+        board[i]=0;queueTileEffect([i],'hunter');
+        action=currentLang==='en'?'The Hunter destroyed the tile!':'ハンターの攻撃でタイルが消滅！'
+      }
+    }else if(i>=0){
+      action=currentLang==='en'?'The Hunter missed!':'ハンターの狙いが外れた！'
+    }
+    hunterTarget=-1;
+
+  }
+
+  triggerGreed();
+  ensureBoardNotEmpty();
+
+  if(skills.colored&&!up('colored'))d=Math.ceil(maxHp/2);
+  if(skills.hero)d=Math.ceil(d*1.3);
+
+  if(up('backwater'))d=Math.ceil(d*.3);
+  if(d){
+    bubble(d,'player');
+    playPlayerHitSound();
+    shake();
+
+    setLog((action?action+' ':'')+`敵の攻撃！ ${fmtDamage(d)}ダメージ`,(action?action+' ':'')+`Enemy attack! ${fmtDamage(d)} damage`)
+  }
+
+  hurt(d,true);
+  queueBoardDiff(beforeEnemyAttack,board);
+
+  if(playerHp<=0){
+    gameOver();
+    return;
+  }
+
+  if(skills.regen){
+    let h=2*Math.pow(2,skills.regen-1);
+    playerHp=Math.min(maxHp,playerHp+h)
+  }
+
+  if(action&&!d)$('log').textContent=action
+}
+
+function win(){
+  if(playing){journal.kills++;changed(true)}
+  mageTarget=-1;
+  hunterTarget=-1;
+
+
+  // Resolve ownership and the minimum only after the reward is settled.
+  spreadPending=true;
+
+  if(!board.every(v=>v===0)&&!canMoves()&&!rescue()){
+    render();
+    gameOver();
+    return
+  }
+
+  if(triggerGreed()&&board.every(v=>v===0))ensureBoardNotEmpty();
+
+  if(!board.every(v=>v===0)&&!canMoves()&&!rescue()){
+    render();
+    gameOver();
+    return
+  }
+
+  score+=enemy.maxHp;
+  floor++;
+  best("floor",floor);
+  playerHp=maxHp;
+  skills.chaos=false;
+  spawnEnemy();
+
+  canMove=false;
+
+  // スキル選択画面に入った瞬間の残り時間を保存して凍結
+  if(!freezeStarted){
+    freezeStarted=Date.now();
+    frozenRemaining=combo&&deadline?Math.max(0,deadline-Date.now()):0;
+  }
+
+  render();
+
+  if(!paused){
+    showUpgrade()
+  }
+}
+
+function isDead(){return playerHp<=0||(!board.every(v=>v===0)&&!canMoves())}
+
+function canMoves(){
+  if(board.some(v=>!v))return true;
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+    let i=r*4+c;
+    if(c<3&&board[i]===board[i+1]||r<3&&board[i]===board[i+4])return true
+  }
+  return false
+}
+
+function gameOver(){
+  sample();flushJournal();playing=false;
+  $('final').textContent=currentLang==='en'?`Floor Reached: ${floor}　Score: ${score}`:`到達フロア: ${floor}　スコア: ${score}`;
+  $('gameover').style.display='flex';
+  canMove=false;
+  clearInterval(timerId);
+  timerId=null
+}
+
+function apply(id){
+  let s=defs.find(x=>x[2]===id);
+  if(!s)return;
+
+  let beforeApply=board.slice();
+
+  if(s[3]==='repeat'||s[3]==='level'){
+    skills[id]=(typeof skills[id]==='number'?skills[id]:0)+1
+  }else{
+    skills[id]=true
+  }
+
+  if(id==='extraction'){
+    if(skills.greed&&Number.isFinite(greedRecord)&&greedRecord>0)greedRecord*=4
+  }
+
+  if(id==='emperor'){
+    let v=board.filter(Boolean),mx=v.length?Math.max(...v):0;
+    if(!up('emperor')){baseAttack+=mx;emperorBonus+=mx;}
+    previousMax=mx
+  }
+
+  if(id==='greed'){
+    let v=board.filter(Boolean);
+    greedRecord=v.length?Math.max(...v):0;
+    greedUroborosUsed=false
+  }
+
+  if(id==='maxHp'){
+    maxHp*=2;
+    levelMaxHpFactor*=2;
+    playerHp+=maxHp/2
+  }
+
+  if(id==='weakling'){
+    let newMaxHp=Math.max(1,Math.floor(maxHp/2)),loss=maxHp-newMaxHp;
+    maxHp=newMaxHp;
+    playerHp=Math.min(playerHp,maxHp);
+    baseAttack+=loss
+  }
+
+  if(id==='ouroboros'){
+    let v=board.filter(Boolean);
+    if(v.length){
+      let mn=Math.min(...v),mx=Math.max(...v);
+      minSpawnValue=Math.max(minSpawnValue,mn);
+      board=board.map(x=>(x===mn||x===mx)?0:x)
+    }
+  }
+
+  if(id==='mushroom'){
+    let v=board.filter(Boolean);
+    if(v.length){
+      let mn=Math.min(...v);
+      board=board.map(x=>x===mn?x*2:x)
+    }
+  }
+
+  if(id==='devil'){
+    let changed=board.map((x,i)=>x?i:-1).filter(i=>i>=0);
+    board=board.map(x=>x?x*2:0);
+    queueTileEffect(changed,'up'); queueTileEffect(changed,'devil');
+    let levelSkills=defs.filter(x=>x[3]==='level'&&level(x[2])>0);
+
+    if(levelSkills.length){
+      let target=levelSkills[Math.floor(Math.random()*levelSkills.length)][2],oldLv=level(target);
+
+      if(target==='maxHp'){
+        maxHp=Math.max(1,maxHp/Math.pow(2,oldLv));
+        playerHp=Math.min(playerHp,maxHp);
+        levelMaxHpFactor=1
+      }else if(target==='baseUp'){
+        baseAttack/=Math.pow(1.2,oldLv);
+        levelBaseUpFactor=1
+      }
+
+      skills[target]=0;
+      setLog(`悪魔の契約！盤面を2倍にし、${defs.find(x=>x[2]===target)[0]}をLv0にした！`,`Devil’s Contract! Doubled the board and reduced ${skillName(defs.find(x=>x[2]===target)[0])} to Lv0.`)
+    }
+  }
+
+  if(id==='lust'){
+    let ids=board.map((x,i)=>x?i:-1).filter(i=>i>=0),doubled=[];
+
+    for(let z=0;z<Math.min(3,ids.length);z++){
+      let k=Math.floor(Math.random()*ids.length),i=ids.splice(k,1)[0];
+      board[i]*=2; doubled.push(i)
+    }
+    queueTileEffect(doubled,'up'); queueTileEffect(doubled,'lust');
+
+    let all=board.map((x,i)=>x?i:-1).filter(i=>i>=0);
+    if(all.length){
+      let i=all[Math.floor(Math.random()*all.length)];
+      board[i]=0;
+    }
+  }
+
+  if(id==='alchemist'){
+    let v=board.filter(Boolean);
+    if(v.length){
+      let mn=Math.min(...v),sum=0;
+      board=board.map(x=>x===mn?(sum+=x,0):x);
+      baseAttack+=sum
+    }
+  }
+
+  if(id==='reversal'){
+    let v=board.filter(Boolean);
+    if(v.length){
+      let mn=Math.min(...v),mx=Math.max(...v);
+      board=board.map(x=>x===mn?mx:x===mx?mn:x)
+    }
+  }
+
+  if(id==='gluttony'){
+    let v=board.filter(Boolean);
+    if(v.length){
+      let mx=Math.max(...v),i=board.indexOf(mx);
+      board[i]=0;
+      baseAttack+=mx*1.2
+    }
+  }
+
+  if(id==='reaper'){
+    if(up('blessing'))curseFlash();
+    enemy.hp=Math.max(1,Math.floor(enemy.hp/2));
+    enemy.atk*=2
+  }
+
+  if(id==='cleanse'){
+    let vals=board.filter(Boolean);
+    if(vals.length){
+      let mn=Math.min(...vals),ids=board.map((x,i)=>x===mn?i:-1).filter(i=>i>=0),n=Math.min(2,ids.length),sum=0;
+
+      for(let z=0;z<n;z++){
+        let k=Math.floor(Math.random()*ids.length),i=ids.splice(k,1)[0];
+        sum+=board[i];
+        board[i]=0
+      }
+
+      combo+=sum;
+      deadline=Date.now()+timeLimit();
+      frozenRemaining=0;
+      startTimer();
+      setLog(`洗浄！最小タイルを${n}個破壊、コンボ+${sum}`,`Cleanse! Destroyed ${n} minimum-value tile${n===1?'':'s'}, Combo +${sum}`)
+    }
+  }
+
+  if(id==='bomb'){
+    let v=board.filter(Boolean);
+
+    if(v.length&&new Set(v).size>1){
+      let mx=Math.max(...v),sum=0,kept=false;
+      board=board.map(x=>{
+        if(x===mx&&!kept){
+          kept=true;
+          return x
+        }
+        if(x)sum+=x;
+        return 0
+      });
+      baseAttack+=sum*2
+    }
+  }
+
+  if(id==='baseUp'){
+    baseAttack*=1.2;
+    levelBaseUpFactor*=1.2
+  }
+
+
+  if(id==='anger'){
+    const currentMultiplier=mult();
+    angerComboMode=true;
+    baseAttack*=currentMultiplier/2;
+
+    // 憤怒は現在のコンボ倍率の半分を攻撃力へ変換してから、
+    // コンボ関連の状態とマジシャン／強欲の倍率効果を初期化する。
+    combo=0;
+    heroBonus=0;
+    deadline=0;
+    clearInterval(timerId);
+    timerId=null;
+    frozenRemaining=0;
+    freezeStarted=0;
+    // 憤怒でリセットする強欲関連の値は、コンボ倍率だけ。
+    // 強欲の有効状態と基準値はそのまま維持する。
+    greedMultiplier=1;
+    // 憤怒使用時はコンボ関連のレベルをLv0にする。
+    skills.comboUp=0;
+    skills.comboTime=0;
+    embryoTimeBonus=0;
+    // ウロボロスの使用状態は憤怒ではリセットしない。
+  }
+
+  if(up('emperor')&&['reversal','lust','devil','mushroom'].includes(id)){
+    const mx=Math.max(...beforeApply);
+    crown(board.filter((v,i)=>v>beforeApply[i]),mx)
+  }
+  best('tile',Math.max(...board));
+  recordRaised(beforeApply);
+  queueBoardDiff(beforeApply,board);
+  processEmperor();
+
+  if(id!=='greed')triggerGreed();
+
+  if(!board.some(v=>v))ensureBoardNotEmpty()
+}
+
+function available(){
+  return defs.filter(x=>{
+    if(floor%2===1&&x[3]==='level')return false;
+    if(floor%2===0&&x[3]!=='level')return false;
+    if(x[3]==='card'&&up(x[2]))return false;
+
+    // 強欲の基準値の1/2と1/4が通常生成可能になったら、
+    // ウロボロス自体をスキル候補から除外する。
+    if(x[2]==='ouroboros'){
+      let normalBase=[2,2,2,2,2,2,2,2,2,4];
+
+      // 現在の通常生成で、実際に出現可能な値だけを取得
+      let ordinaryGeneratedValues=new Set(
+        normalBase
+          .map(v=>skills.extraction?v*4:v)
+          .filter(v=>v>minSpawnValue)
+      );
+
+      let greedBase=greedRecord;
+      let greedHalf=greedBase/2;
+      let greedQuarter=greedBase/4;
+
+      // 強欲の基準値の1/2と1/4の両方が
+      // 現在の通常生成で実際に出現可能な場合のみ
+      // ウロボロスを候補から除外する
+      let blockOuroboros=skills.greed&&greedBase>0
+        &&ordinaryGeneratedValues.has(greedHalf)
+        &&ordinaryGeneratedValues.has(greedQuarter);
+
+      if(blockOuroboros)return false;
+    }
+
+    return true
+  })
+}
+
+function showUpgrade(){
+  // スキル選択中はゲームを停止したままにする
+  paused=false;
+  canMove=false;
+  $('pauseBtn').textContent=currentLang==='en'?'⏸ Pause':'⏸ 一時停止';
+  $('floorRule').textContent=currentLang==='en'?(floor%2===1?LANG.ui.odd:LANG.ui.even):(floor%2===1?'奇数フロア：カード＋何回でも取得可能':'偶数フロア：レベルアップスキルのみ');
+
+  let box=$('choices');
+  box.innerHTML='';
+
+  (offers??=drawOffers()).forEach(s=>{
+    let b=document.createElement('button');
+    b.className='choice '+(s[3]==='level'?'blueChoice':s[3]==='repeat'?'greenChoice':'goldChoice');
+    let countText=s[3]==='level'?` Lv${level(s[2])+1}`:s[3]==='repeat'?` ×${level(s[2])+1}`:'';
+    b.dataset.skill=s[0]; b.innerHTML=`<b>${skillName(s[0])}${countText}</b><small>${skillDesc(s[0])}</small>`;
+    decorate(b,s);b.onclick=()=>choose(s);
+    box.appendChild(b)
+  });
+
+  if(floor%2===1){
+    let skip=document.createElement('button');
+    skip.className='primary';
+    skip.textContent=currentLang==='en'?LANG.ui.skip:'いらない';
+    skip.onclick=skipSkill;
+    box.appendChild(skip)
+  }
+
+  $('upgrade').style.display='flex';
+  document.querySelector('#upgrade .modal').scrollTop=0;
+}
+
+function choose(s){
+  if(s[3]==='card'&&!owned(s[2])&&defs.filter(x=>x[3]==='card'&&owned(x[2])).length>=5){
+    let box=$('discardChoices');
+    box.innerHTML='';
+
+    defs.filter(x=>x[3]==='card'&&owned(x[2])).forEach(d=>{
+      let b=document.createElement('button');
+      b.className='choice goldChoice';
+      b.dataset.skill=d[0]; b.innerHTML=`<b>${skillName(d[0])}</b><small>${skillDesc(d[0])}</small>`;
+
+      decorate(b,d,true);
+      b.onclick=()=>{
+        if(d[2]==='accumulation')charge=0;
+        if(d[2]==='backwater'&&up('backwater'))playerHp=maxHp;
+        if(d[2]==='emperor')baseAttack-=emperorBonus,emperorBonus=0;
+        if(d[2]==='greed')greedRecord=0,greedMultiplier=1,greedUroborosUsed=false;
+        skills[d[2]]=false;
+        $('discard').style.display='none';
+        finishChoose(s)
+      };
+
+      box.appendChild(b)
+    });
+
+    $('discard').style.display='flex';
+    return
+  }
+
+  finishChoose(s)
+}
+
+function finishChoose(s){
+  turnNewTiles=[];
+  const id=s[2],boost=s[3]==='card'&&owned(id);
+  if(boost){
+    unlocked.add(id);
+    setLog(s[0]+'を強化！',skillName(s[0])+' enhanced!');
+  }else{
+    apply(id);
+    setLog(s[0]+'を獲得！',skillName(s[0])+' acquired!');
+  }
+  learnCount(id);
+  if(id==='backwater'&&up(id))playerHp=Math.max(1,maxHp/10);
+  enterBattle();
+}
+function skipSkill(){
+  setLog('今回はスキルを取得しなかった！',LANG.ui.noSkill);
+  enterBattle();
+}
+
+$('discardBack').onclick=()=>{
+  $('discard').style.display='none';
+  $('upgrade').style.display='flex'
+};
+
+function togglePause(){
+  if(!canMove)return;
+
+  paused=!paused;
+
+  if(paused){
+    freezeStarted=Date.now();
+    frozenRemaining=combo&&deadline?Math.max(0,deadline-Date.now()):0;
+    $('pauseBtn').textContent=currentLang==='en'?'▶ Resume':'▶ 再開';
+    setLog('一時停止中','Paused');
+  }else{
+    if(freezeStarted&&deadline)deadline+=Date.now()-freezeStarted;
+    freezeStarted=0;
+    frozenRemaining=0;
+    $('pauseBtn').textContent='⏸ 一時停止';
+    setLog('ゲーム再開！','Game resumed!');
+    if(combo)startTimer()
+  }
+
+  render()
+}
+
+function start(){
+  if(playing)return;
+  playing=true;journal.plays++;noteEnemy();sample();changed(true);
+  unlockAudio();
+  ensureAudio();
+  canMove=true;
+  $('start').style.display='none';
+  setLog('ゲーム開始！','Game started!');
+  render();
+  if(combo)startTimer()
+}
+
+document.addEventListener('touchstart',unlockAudio,{passive:true,once:true});
+document.addEventListener('pointerdown',unlockAudio,{passive:true,once:true});
+
+document.addEventListener('keydown',e=>{
+  if(book.open)return;
+  if(e.code==='Space' && canMove){
+    e.preventDefault();
+    if(!e.repeat)togglePause();
+    return
+  }
+
+  let m={
+    ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
+    w:'up',W:'up',s:'down',S:'down',a:'left',A:'left',d:'right',D:'right'
+  };
+
+  if(m[e.key]){
+    e.preventDefault();
+    move(m[e.key])
+  }
+});
+
+$('board').addEventListener('touchstart',e=>{
+  let t=e.touches[0];
+  touch={x:t.clientX,y:t.clientY}
+},{passive:true});
+
+$('board').addEventListener('touchend',e=>{
+  if(!touch)return;
+  let t=e.changedTouches[0],dx=t.clientX-touch.x,dy=t.clientY-touch.y;
+  touch=null;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+  move(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up')
+},{passive:true});
+
+$('startBtn').onclick=start;
+$('restart').onclick=()=>location.reload();
+$('pauseBtn').onclick=togglePause;
+
+board=empty();
+addRandom();
+addRandom();
+spawnEnemy();
+render();
+$('start').style.display='flex';
+
+window.setLanguage=setLanguage;
+$('langBtn').onclick=()=>setLanguage(currentLang==='ja'?'en':'ja');
+setLanguage('ja');
+</script>
+<script>
+const desktop=matchMedia('(min-width:820px)');
+const side=document.createElement('aside');
+side.id='side';
+side.setAttribute('aria-label','プレイヤー情報');
+document.querySelector('.wrap').append(side);
+const historyPanel=document.createElement('section');
+historyPanel.className='panel history';
+historyPanel.innerHTML='<strong>BATTLE LOG</strong>';
+const slots=['.stats','.playerPanel','.skills','#pauseBtn','#restart','.playerDamageStage'].map(selector=>{
+ const el=document.querySelector(selector), marker=document.createComment(selector);
+ el.before(marker);return {el,marker};
+});
+function arrange(){
+ if(desktop.matches){
+ const [stats,hp,list,pause,restart,damage]=slots.map(x=>x.el);
+ side.append(stats,hp,list,historyPanel,pause,restart);hp.append(damage);
+ }else slots.forEach(({el,marker})=>marker.after(el));
+}
+desktop.addEventListener('change',arrange);arrange();
+new MutationObserver(records=>{
+ for(const record of records){
+ const msg=record.addedNodes[0]?.textContent;
+ if(!msg)continue;
+ const row=document.createElement('div');row.textContent=msg;
+ historyPanel.firstChild.after(row);
+ if(historyPanel.childElementCount>41)historyPanel.lastChild.remove();
+ }
+ historyPanel.scrollTop=0;
+}).observe(document.getElementById('log'),{childList:true});
+</script><style>
+#lesson{z-index:25000;padding:56px 8px 8px}
+#lesson .modal{max-height:calc(100dvh - 68px);overflow:auto;width:min(96vw,430px);padding:15px}
+
+
+#lesson header,#lesson .readout{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:14px}
+#lesson header{color:#ffca69;font-weight:800;letter-spacing:1px}
+#lesson p{font-size:15px;line-height:1.6;margin:12px 0}
+#practice{width:min(100%,42dvh,310px);margin:12px auto 0;grid-template-columns:repeat(4,minmax(0,1fr))}
+#practice .tile{font-size:min(5dvh,30px);min-width:0}
+#practice .focusTile{outline:3px solid #fff6a7;outline-offset:-3px}
+#lesson .choice{display:block;width:100%;margin:8px 0;text-align:left}
+#learn,#exitLesson{background:#343e4a;color:white;border:1px solid #546170;border-radius:10px;padding:10px;cursor:pointer}
+#learn{width:100%;margin-top:10px;font-weight:bold}
+#lesson small{color:#bcc9d6}
+</style>
+<div class="overlay" id="lesson" role="dialog" aria-label="遊び方">
+<div class="modal"><header><span id="lessonStep"></span><button id="exitLesson">タイトルへ</button></header>
+<div id="guide" aria-live="polite"></div></div></div>
+<script>
+(()=>{
+const modal=$('lesson'),guide=$('guide');
+let step,cells,touch,chosen;
+function localize(){
+ const en=currentLang==='en';
+ $('learn').textContent=en?'Tutorial':'チュートリアル';
+ $('exitLesson').textContent=en?'Title':'タイトルへ';
+ modal.setAttribute('aria-label',en?'Tutorial':'遊び方');
+ side.setAttribute('aria-label',en?'Player information':'プレイヤー情報');
+ historyPanel.firstChild.textContent=en?'BATTLE LOG':'戦闘ログ';
+ if(modal.style.display==='flex')draw();
+}
+new MutationObserver(localize).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+localize();
+function openLesson(){
+ step=0;cells=[2,2,0,0,4,0,0,0,0,0,0,0,0,0,0,0];
+ $('start').style.display='none';modal.style.display='flex';draw();
+}
+function closeLesson(){
+ modal.style.display='none';$('start').style.display='flex';$('learn').focus();
+}
+$('learn').onclick=openLesson;$('exitLesson').onclick=closeLesson;
+function draw(){
+ const en=currentLang==='en';
+
+ if(step===3){finish(chosen);return}
+ if(en)$('lessonStep').textContent=['01 / 03   Merge & attack','02 / 03   Combos','03 / 03   Skills'][step];
+ else 
+ $('lessonStep').textContent=['01 / 03　合体と攻撃','02 / 03　コンボ','03 / 03　スキル選択','練習クリア'][step];
+ if(step<2){
+if(en){ guide.innerHTML='<p>'+(step===0?'Move left to merge the two 2s in the top row. Merging matching tiles attacks the enemy.':'You dealt 40 damage and lost 2 HP to the counterattack. Move up to merge the two 4s.')+'</p><div class="readout"><b>Enemy HP '+(step?54:94)+'</b><span>You '+(step?38:40)+'/40</span><b>COMBO '+step+'</b></div><div id="practice" class="board"></div><button class="primary" id="tryMove">'+(step?'↑ Move up (W)':'← Move left (A)')+'</button><p id="tip">'+(step?'In a run, each timeout costs one combo. The timer is frozen during practice.':'You can also use arrow keys, WASD or swipe on the board.')+'</p>';}else{ guide.innerHTML='<p>'+(step===0?'左に動かして、上の段の 2 と 2 を合体させよう。同じ数字が重なると敵を攻撃できます。':'40ダメージ！ 敵の反撃でHPが2減りました。次は上に動かして、縦に並んだ 4 を合体させよう。')+'</p><div class="readout"><b>練習敵 HP '+(step?54:94)+'</b><span>自分 HP '+(step?38:40)+'/40</span><b>COMBO '+step+'</b></div><div id="practice" class="board"></div><button class="primary" id="tryMove">'+(step?'↑　上に動かす（W）':'←　左に動かす（A）')+'</button><p id="tip">'+(step?'本番では時間切れでコンボが1ずつ減ります。練習中は時間が止まっています。':'矢印キー・WASD・盤面のスワイプでも操作できます。')+'</p>';}
+ $('practice').innerHTML=cells.map((v,i)=>'<div class="tile t'+v+([0,step?4:1].includes(i)?' focusTile':'')+'">'+(v||'')+'</div>').join('');
+ $('tryMove').onclick=()=>attempt(step?'up':'left');
+ $('tryMove').focus({preventScroll:true});
+ }else{
+if(en){ guide.innerHTML='<p>A 2-hit combo gives a 1.08× multiplier. You dealt 54 damage and defeated the enemy!</p><p>Choose a reward. Odd floors offer cards and repeatable skills. Even floors offer level-up skills.</p><small>Practice rewards do not carry over to your run.</small>';}else{ guide.innerHTML='<p>2コンボで攻撃倍率が1.08倍に！ 54ダメージで敵を倒しました。</p><p>報酬を1つ選んでみよう。奇数階ではカードや繰り返し取れるスキル、偶数階ではレベルアップスキルが出ます。</p><small>練習用の選択です。本番には引き継がれません。</small>';}
+ defs.slice(0,3).forEach(([name,desc])=>{
+ const btn=document.createElement('button');btn.className='choice';btn.innerHTML='<b>'+skillName(name)+'</b><small>'+skillDesc(name)+'</small>';
+ btn.onclick=()=>{
+ finish(name);
+ };guide.append(btn);
+ });
+ }
+ guide.parentElement.scrollTop=0;
+}
+function finish(name){
+ chosen=name;
+ const en=currentLang==='en';
+ step=3;$('lessonStep').textContent=en?'Tutorial complete':'練習クリア';
+if(en){ guide.innerHTML='<p>Acquired: '+skillName(name)+'!</p><p>Damage = base ATK × sum of all tiles × combo multiplier. Keep high tiles on the board to hit harder.</p><p>Check HP and skills on the right on desktop or below the board on mobile. You can hold up to five cards.</p><button class="primary" id="realRun">Start run</button><button class="choice" id="retryLesson">Practice again</button>';}else{ guide.innerHTML='<p>「'+skillName(name)+'」を獲得！</p><p>本番の基本ダメージは、基礎攻撃力 × 盤面の数字の合計 × コンボ倍率です。大きな数字を残すほど、次の攻撃も強くなります。</p><p>自分のHPと獲得スキルはPCでは右側、スマホでは盤面の下で確認できます。カードは最大5枚です。</p><button class="primary" id="realRun">本番を始める</button><button class="choice" id="retryLesson">もう一度練習する</button>';}
+ $('realRun').onclick=()=>{modal.style.display='none';start()};$('retryLesson').onclick=openLesson;
+
+ guide.parentElement.scrollTop=0;
+}
+function attempt(dir){const en=currentLang==="en";
+ if(step>=2)return;
+if(en){ if(dir!==(step?'up':'left')){$('tip').textContent=step?'Look at the left column. Press ↑.':'Look at the top row. Press ←.';return}}else{ if(dir!==(step?'up':'left')){$('tip').textContent=step?'左端の列に注目！ ↑ を押してみよう。':'一番上の段に注目！ ← を押してみよう。';return}}
+ const paths=[],before=cells.slice();
+ for(let i=0;i<4;i++){
+ const indices=[0,1,2,3].map(j=>step?4*j+i:4*i+j);
+ const result=slide(indices.map(k=>cells[k]),false);
+ collectTravel(paths,indices,result);
+ indices.forEach((k,j)=>cells[k]=result.v[j]);
+ }
+ if(!step)cells[15]=2;
+ step++;draw();showTravel($('practice'),paths,before);
+}
+document.addEventListener('keydown',e=>{
+ if(modal.style.display!=='flex')return;
+ if(e.key==='Escape'){closeLesson();return}
+ const dir={arrowleft:'left',a:'left',arrowup:'up',w:'up',arrowright:'right',d:'right',arrowdown:'down',s:'down'}[e.key.toLowerCase()];
+ if(dir){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)attempt(dir)}
+},true);
+guide.addEventListener('touchstart',e=>{touch=e.target.closest('#practice')?e.touches[0]:null},{passive:true});
+guide.addEventListener('touchend',e=>{
+ if(!touch)return;
+ const x=e.changedTouches[0].clientX-touch.clientX,y=e.changedTouches[0].clientY-touch.clientY;touch=null;
+ if(Math.max(Math.abs(x),Math.abs(y))>=24)attempt(Math.abs(x)>Math.abs(y)?x<0?'left':'right':y<0?'up':'down');
+},{passive:true});
+})();
+</script>
+</body>
+</html>
